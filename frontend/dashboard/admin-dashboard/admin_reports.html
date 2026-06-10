@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>SchoolERP — Results & Reports</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/frontend/dashboard/css/admin_dashboard.css">
+  <style>.grade-badge{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:6px;font-size:13px;font-weight:700;}</style>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-wrap">
+    <div class="topbar"><span class="tb-title">Results & Reports</span><div class="user-pill" id="topbarUser"></div></div>
+    <div class="main-content">
+      <div style="margin-bottom:22px"><div class="pg-title">Results & Reports</div><div class="pg-desc">View exam results and generate academic reports</div></div>
+      <!-- Exam selector -->
+      <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:11px;align-items:end;margin-bottom:18px">
+        <div><label style="font-size:10px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;display:block">Exam</label>
+          <select class="form-inp fsel" id="examSel" style="padding:10px 13px;width:100%" onchange="loadResults()"><option value="">Select exam…</option></select></div>
+        <div><label style="font-size:10px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;display:block">Class Filter</label>
+          <select class="form-inp fsel" id="classFilter" style="padding:10px 13px;width:100%" onchange="filterResults()"><option value="">All Classes</option></select></div>
+        <button class="btn btn-gold" onclick="exportResults()">⬇ Export CSV</button>
+      </div>
+      <!-- Summary stats -->
+      <div class="stats-grid" id="resultStats" style="grid-template-columns:repeat(5,1fr);margin-bottom:16px;display:none"></div>
+      <!-- Results table -->
+      <div class="panel fu" id="resultsPanel" style="display:none">
+        <div class="panel-head"><div class="panel-title" id="panelTitle">Results</div><div class="panel-sub" id="panelSub"></div></div>
+        <div class="dt-wrap"><table class="dt">
+          <thead><tr><th>Student</th><th>Class</th><th>Subject</th><th style="text-align:center">Score</th><th style="text-align:center">Grade</th></tr></thead>
+          <tbody id="resultsBody"></tbody>
+        </table></div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="toast-ctr" id="toastCtr"></div>
+<script src="/js/utils.js"></script>
+<script>
+if(!authGuard(['admin'])){}
+renderSidebar('results');
+let exams=[],results=[],filtered=[];
+const gc={A:'bg-g',B:'bg-b',C:'bg-v',D:'bg-a',E:'bg-a',F:'bg-r'};
+
+async function load(){
+  exams=await _get('/api/results/exams');
+  const es=document.getElementById('examSel');
+  exams.forEach(e=>{const o=document.createElement('option');o.value=e.id;o.textContent=e.name+' · '+e.term+' '+e.academic_year;es.appendChild(o);});
+}
+
+async function loadResults(){
+  const eid=document.getElementById('examSel').value;if(!eid)return;
+  results=await _get(`/api/results/exam/${eid}`);
+  const exam=exams.find(e=>String(e.id)===String(eid));
+  document.getElementById('panelTitle').textContent=exam?.name||'Results';
+  document.getElementById('panelSub').textContent=`${results.length} result records`;
+  // Populate class filter
+  const cf=document.getElementById('classFilter');cf.innerHTML='<option value="">All Classes</option>';
+  [...new Set(results.map(r=>r.class_name).filter(Boolean))].sort().forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;cf.appendChild(o);});
+  filterResults();
+}
+
+function filterResults(){
+  const c=document.getElementById('classFilter').value;
+  filtered=results.filter(r=>!c||r.class_name===c);
+  // Summary stats
+  if(filtered.length){
+    document.getElementById('resultStats').style.display='grid';
+    document.getElementById('resultsPanel').style.display='block';
+    const avg=filtered.length?Math.round(filtered.reduce((a,r)=>a+Number(r.score),0)/filtered.length):0;
+    const gradeCount={A:0,B:0,C:0,D:0,E:0,F:0};filtered.forEach(r=>{if(gradeCount[r.grade]!==undefined)gradeCount[r.grade]++;});
+    document.getElementById('resultStats').innerHTML=[
+      {lbl:'Total Results',val:filtered.length,col:'var(--blue)'},
+      {lbl:'Average Score',val:avg+'%',col:avg>=70?'var(--greenb)':avg>=50?'var(--amber)':'var(--redb)'},
+      {lbl:'Grade A',val:gradeCount.A,col:'var(--greenb)'},
+      {lbl:'Grade B/C',val:gradeCount.B+gradeCount.C,col:'var(--blueb)'},
+      {lbl:'Failed (F)',val:gradeCount.F,col:'var(--redb)'},
+    ].map((s,i)=>`<div class="stat-card" style="animation-delay:${i*50}ms"><div class="stat-lbl">${s.lbl}</div><div class="stat-val" style="color:${s.col}">${s.val}</div></div>`).join('');
+  }
+  document.getElementById('resultsBody').innerHTML=filtered.length?filtered.map(r=>`<tr>
+    <td><div style="font-weight:600;color:var(--t0);font-size:13px">${r.first_name} ${r.last_name}</div><div style="font-size:11px;color:var(--t2)">${r.student_id||''}</div></td>
+    <td style="font-size:12px">${r.class_name||'—'}</td>
+    <td><span class="badge bg-v">${r.subject_name||'—'}</span></td>
+    <td style="text-align:center;font-family:var(--ff-d);font-size:17px;font-weight:700;color:${Number(r.score)>=50?'var(--greenb)':'var(--redb)'}">${r.score}</td>
+    <td style="text-align:center"><span class="badge ${gc[r.grade]||'bg-r'}">${r.grade}</span></td>
+  </tr>`).join(''):'<tr><td colspan="5" style="text-align:center;padding:30px;color:var(--t3)">No results found</td></tr>';
+}
+
+function exportResults(){
+  if(!filtered.length){toast('Load results first','e');return;}
+  const rows=[['Student','Student ID','Class','Subject','Score','Grade'],...filtered.map(r=>[r.first_name+' '+r.last_name,r.student_id,r.class_name,r.subject_name,r.score,r.grade])];
+  const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(rows.map(r=>r.join(',')).join('\n'));a.download='results_'+today()+'.csv';a.click();toast('Exported','s');
+}
+load();
+</script>
+</body>
+</html>

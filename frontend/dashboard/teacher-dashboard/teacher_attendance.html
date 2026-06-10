@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>SchoolERP — Mark Attendance</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/frontend/dashboard/css/admin_dashboard.css">
+  <style>
+    .att-btn{padding:4px 9px;font-size:11px;border-radius:6px;border:1px solid var(--b2);background:transparent;color:var(--t3);cursor:pointer;transition:all .18s;}
+    .att-btn.present{background:var(--greendim);color:var(--greenb);border-color:var(--green);}
+    .att-btn.late{background:var(--amberdim);color:var(--amber);border-color:var(--amber);}
+    .att-btn.absent{background:var(--reddim);color:var(--redb);border-color:var(--red);}
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-wrap">
+    <div class="topbar">
+      <span class="tb-title">Attendance</span>
+      <input type="date" id="dateInput" style="background:var(--bg2);border:1px solid var(--b1);border-radius:7px;padding:5px 10px;color:var(--t0);font-size:12px;font-family:var(--ff-b)">
+      <div class="user-pill" id="topbarUser"></div>
+    </div>
+    <div class="main-content">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:13px;margin-bottom:20px">
+        <div><div class="pg-title">Mark Attendance</div><div class="pg-desc">Select a class and mark student attendance</div></div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-ghost" onclick="markAll('present')">✓ All Present</button>
+          <button class="btn btn-gold" onclick="save()">💾 Save</button>
+        </div>
+      </div>
+      <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:18px" id="classPills"></div>
+      <div class="stats-grid" id="attStats" style="grid-template-columns:repeat(4,1fr);margin-bottom:16px">
+        <div class="stat-card"><div class="stat-lbl">Present</div><div class="stat-val" id="sP" style="color:var(--greenb)">0</div></div>
+        <div class="stat-card"><div class="stat-lbl">Absent</div><div class="stat-val" id="sA" style="color:var(--redb)">0</div></div>
+        <div class="stat-card"><div class="stat-lbl">Late</div><div class="stat-val" id="sL" style="color:var(--amber)">0</div></div>
+        <div class="stat-card"><div class="stat-lbl">Total</div><div class="stat-val" id="sT">0</div></div>
+      </div>
+      <div class="panel fu">
+        <div class="panel-head"><div class="panel-title" id="panelTitle">Select a class</div><div class="panel-sub" id="panelSub"></div></div>
+        <div id="attBody" style="padding:8px 16px 16px"><div style="text-align:center;padding:40px;color:var(--t3)">← Select a class to begin</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="toast-ctr" id="toastCtr"></div>
+<script src="/js/utils.js"></script>
+<script>
+if(!authGuard(['teacher','admin'])){}
+renderSidebar('attendance');
+let classes=[],selClass=null,students=[],attendance={};
+const di=document.getElementById('dateInput');di.value=today();di.onchange=()=>selClass&&loadStudents(selClass);
+
+async function load(){
+  classes=await _get('/api/classes');
+  document.getElementById('classPills').innerHTML=classes.map(c=>`<div id="pill${c.id}" onclick="selectClass(${c.id})" style="padding:6px 13px;border-radius:7px;font-size:12px;font-weight:500;border:1px solid var(--b2);background:var(--bg3);color:var(--t2);cursor:pointer;transition:all .18s">${c.name} (${c.student_count||0})</div>`).join('');
+}
+async function selectClass(id){
+  selClass=classes.find(c=>c.id===id);
+  document.querySelectorAll('[id^="pill"]').forEach(p=>{p.style.borderColor='var(--b2)';p.style.color='var(--t2)';p.style.background='var(--bg3)';});
+  const pill=document.getElementById('pill'+id);
+  pill.style.borderColor='var(--goldb)';pill.style.color='var(--goldb)';pill.style.background='var(--golddim)';
+  document.getElementById('panelTitle').textContent=selClass.name+' — Attendance';
+  attendance={};
+  await loadStudents(selClass);
+}
+async function loadStudents(cls){
+  students=await _get(`/api/classes/${cls.id}/students`);
+  const ex=await _get(`/api/attendance/class/${cls.id}/date/${di.value}`);
+  attendance={};
+  if(ex&&ex.records&&ex.records.length){ex.records.forEach(r=>{attendance[r.student_id]=r.status;});}
+  else{students.forEach(s=>{attendance[s.id]='present';});}
+  document.getElementById('panelSub').textContent=`${students.length} students · ${di.value}`;
+  renderStudents();
+}
+function renderStudents(){
+  updateStats();
+  document.getElementById('attBody').innerHTML=students.length?students.map(s=>{
+    const st=attendance[s.id]||'present';
+    return `<div style="display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--b0)">
+      ${avEl(s.full_name||s.first_name+' '+s.last_name,'sm')}
+      <div style="flex:1"><div style="font-size:13px;font-weight:600;color:var(--t0)">${s.full_name||s.first_name+' '+s.last_name}</div><div style="font-size:11px;color:var(--t2)">${s.student_id}</div></div>
+      <div style="display:flex;gap:4px">
+        <button class="att-btn${st==='present'?' present':''}" onclick="mark(${s.id},'present')">✓ Present</button>
+        <button class="att-btn${st==='late'?' late':''}" onclick="mark(${s.id},'late')">⏰ Late</button>
+        <button class="att-btn${st==='absent'?' absent':''}" onclick="mark(${s.id},'absent')">✕ Absent</button>
+      </div>
+    </div>`;
+  }).join(''):'<div style="text-align:center;padding:30px;color:var(--t3)">No students</div>';
+}
+function mark(id,st){attendance[id]=st;renderStudents();}
+function markAll(st){students.forEach(s=>attendance[s.id]=st);renderStudents();toast('All marked '+st,'s');}
+function updateStats(){
+  const v=Object.values(attendance);
+  document.getElementById('sP').textContent=v.filter(x=>x==='present').length;
+  document.getElementById('sA').textContent=v.filter(x=>x==='absent').length;
+  document.getElementById('sL').textContent=v.filter(x=>x==='late').length;
+  document.getElementById('sT').textContent=students.length;
+}
+async function save(){
+  if(!selClass){toast('Select a class first','e');return;}
+  const records=students.map(s=>({student_id:s.id,status:attendance[s.id]||'present'}));
+  try{await _post(`/api/attendance/class/${selClass.id}`,{date:di.value,records});toast(`Saved for ${selClass.name}`,'s');}
+  catch(e){toast('Save failed: '+e.message,'e');}
+}
+load();
+</script>
+</body>
+</html>

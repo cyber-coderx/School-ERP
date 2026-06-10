@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>SchoolERP — Classes</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/frontend/dashboard/css/admin_dashboard.css">
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-wrap">
+    <div class="topbar"><span class="tb-title">Classes</span><div class="user-pill" id="topbarUser"></div></div>
+    <div class="main-content">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:13px;margin-bottom:20px">
+        <div><div class="pg-title">Classes</div><div class="pg-desc" id="desc">Loading…</div></div>
+        <button class="btn btn-gold" onclick="openAdd()">➕ Add Class</button>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px" id="classGrid">
+        <div class="stat-card" style="height:120px"></div>
+<div class="stat-card" style="height:120px"></div>
+<div class="stat-card" style="height:120px"></div>
+<div class="stat-card" style="height:120px"></div>
+<div class="stat-card" style="height:120px"></div>
+<div class="stat-card" style="height:120px"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="globalModal" class="modal-ov" style="display:none"></div>
+<div class="toast-ctr" id="toastCtr"></div>
+<script src="/js/utils.js"></script>
+<script>
+if (!authGuard(['admin'])) {}
+renderSidebar('classes');
+let levels=[], allClasses=[];
+async function load(){
+  [allClasses, levels] = await Promise.all([_get('/api/classes'), _get('/api/levels').catch(()=>[{id:1,name:'KG'},{id:2,name:'Primary'},{id:3,name:'JHS'}])]);
+  document.getElementById('desc').textContent = `${allClasses.length} classes across ${[...new Set(allClasses.map(c=>c.level_name))].length} levels`;
+  const byLevel = {};
+  allClasses.forEach(c=>{ if(!byLevel[c.level_name])byLevel[c.level_name]=[];byLevel[c.level_name].push(c);});
+  document.getElementById('classGrid').innerHTML = allClasses.map(c=>`
+    <div class="stat-card" style="cursor:pointer" onclick="window.location='/frontend/dashboard/admin-dashboard/class_detail.html?id=${c.id}'">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:11px">
+        <span class="badge bg-b">${c.level_name||'—'}</span>
+        <div style="display:flex;gap:4px">
+          <button class="btn-ic" onclick="editClass(${JSON.stringify(c).replace(/'/g,'&#39;')})" title="Edit">✏️</button>
+          <button class="btn-ic" onclick="delClass(${c.id},'${c.name}')" style="color:var(--redb)" title="Delete">🗑</button>
+        </div>
+      </div>
+      <div style="font-family:var(--ff-d);font-size:20px;font-weight:700;color:var(--t0);margin-bottom:5px">${c.name}</div>
+      <div style="display:flex;gap:14px">
+        <div><div style="font-family:var(--ff-d);font-size:18px;font-weight:700;color:var(--goldb)">${c.student_count||0}</div><div style="font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.05em">Students</div></div>
+        <div><div style="font-family:var(--ff-d);font-size:18px;font-weight:700;color:var(--blueb)">${c.capacity||30}</div><div style="font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.05em">Capacity</div></div>
+      </div>
+    </div>`).join('');
+}
+function openAdd(){
+  showModal(`<div class="modal-box"><div class="modal-hd"><span class="modal-title">Add Class</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+  <div class="modal-bd">
+    <div class="form-grp"><label class="form-lbl">Class Name</label><input class="form-inp" id="nName" placeholder="e.g. JHS3"></div>
+    <div class="form-grp"><label class="form-lbl">Level</label>
+      <select class="form-inp" id="nLevel" style="padding:10px 13px">
+        <option value="1">KG</option><option value="2">Primary</option><option value="3">JHS</option>
+      </select></div>
+    <div class="form-grp" style="margin:0"><label class="form-lbl">Capacity</label><input class="form-inp" id="nCapacity" type="number" min="1" max="200" placeholder="30" value="30"></div>
+  </div>
+  <div class="modal-ft"><button class="btn btn-ghost" onclick="closeModal()">Cancel</button><button class="btn btn-gold" onclick="submitAdd()">Add Class</button></div>
+  </div>`);
+}
+async function submitAdd(){
+  const name=document.getElementById('nName').value.trim(),level_id=document.getElementById('nLevel').value,capacity=document.getElementById('nCapacity').value;
+  if(!name){toast('Name required','e');return;}
+  try{const r=await _post('/api/classes',{name,level_id:Number(level_id),capacity:Number(capacity)||30});closeModal();toast(`${name} created`,'s');await load();}
+  catch(e){toast('Failed: '+e.message,'e');}
+}
+function editClass(c){
+  showModal(`<div class="modal-box"><div class="modal-hd"><span class="modal-title">Edit Class</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+  <div class="modal-bd">
+    <div class="form-grp"><label class="form-lbl">Class Name</label><input class="form-inp" id="eName" value="${c.name}"></div>
+    <div class="form-grp" style="margin:0"><label class="form-lbl">Capacity</label><input class="form-inp" id="eCapacity" type="number" min="1" max="200" value="${c.capacity||30}"></div>
+  </div>
+  <div class="modal-ft"><button class="btn btn-ghost" onclick="closeModal()">Cancel</button><button class="btn btn-gold" onclick="saveClass(${c.id},${c.level_id})">Save</button></div>
+  </div>`);
+}
+async function saveClass(id,level_id){
+  try{await _put('/api/classes/'+id,{name:document.getElementById('eName').value,level_id,capacity:Number(document.getElementById('eCapacity').value)||30});closeModal();toast('Updated','s');await load();}
+  catch(e){toast('Failed: '+e.message,'e');}
+}
+async function delClass(id,name){
+  if(!confirm(`Delete class ${name}?`))return;
+  try{await _del('/api/classes/'+id);toast(name+' deleted','e');await load();}catch(e){toast('Failed: '+e.message,'e');}
+}
+load();
+</script>
+</body>
+</html>

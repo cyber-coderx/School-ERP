@@ -1,0 +1,13 @@
+<!-- Lock Banner Component (Section 7.4) -->
+<!-- Usage: include via JS innerHTML after calling checkLock() -->
+<div class="lock-banner" id="lockBanner">
+  <span class="lock-banner__icon">🔒</span>
+  <div class="lock-banner__text">
+    <div class="lock-banner__title">This record is being edited by <span id="lockByName">another user</span></div>
+    <div class="lock-banner__subtitle">Locked <span id="lockAgo">just now</span> · Expires <span id="lockExpires">soon</span></div>
+  </div>
+  <div class="lock-banner__actions">
+    <button class="lock-banner__readonly" onclick="enterReadOnly()">👁 View Read-Only</button>
+    <button class="lock-banner__force" onclick="forceUnlock()" id="forceUnlockBtn" style="display:none">🔓 Force Unlock</button>
+  </div>
+</div>

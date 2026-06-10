@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>SchoolERP — My Portal</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+    :root{
+      --bg0:#09080A;--bg1:#110F13;--bg2:#18161A;--bg3:#201D23;
+      --b0:#1A181D;--b1:#242028;--b2:#302C36;
+      --gold:#C8922A;--goldb:#E8A83C;--golddim:rgba(200,146,42,.14);
+      --green:#2DBD8A;--greenb:#44D4A0;--greendim:rgba(45,189,138,.12);
+      --blue:#3A8EE8;--blueb:#5AAEFF;--bluedim:rgba(58,142,232,.12);
+      --red:#E84545;--redb:#FF6B6B;--reddim:rgba(232,69,69,.12);
+      --amber:#E8973A;--amberdim:rgba(232,151,58,.12);
+      --violet:#7C63E8;--violetb:#9880FF;
+      --t0:#F0EBE3;--t1:#BDB5A8;--t2:#7A7268;--t3:#4A4540;
+      --ff-d:'Fraunces',Georgia,serif;--ff-b:'DM Sans',-apple-system,sans-serif;
+    }
+    html,body{height:100%;font-family:var(--ff-b);background:var(--bg0);color:var(--t0);-webkit-font-smoothing:antialiased;}
+    @keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+    .app{display:flex;flex-direction:column;height:100vh;}
+    .nav{background:var(--bg1);border-bottom:1px solid var(--b0);padding:0 20px;display:flex;align-items:center;gap:16px;height:52px;flex-shrink:0;}
+    .nav-brand{display:flex;align-items:center;gap:9px;}
+    .nav-mark{width:28px;height:28px;background:linear-gradient(135deg,var(--green),var(--greenb));border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--bg0);}
+    .nav-name{font-family:var(--ff-d);font-size:15px;font-weight:700;color:var(--t0);}
+    .nav-name span{font-size:10px;color:var(--t3);display:block;margin-top:1px;}
+    .nav-tabs{display:flex;gap:2px;background:var(--bg2);border:1px solid var(--b1);border-radius:7px;padding:2px;}
+    .nav-tab{padding:5px 13px;border-radius:5px;font-size:12px;font-weight:600;cursor:pointer;color:var(--t2);transition:all .15s;}
+    .nav-tab:hover{color:var(--t0);}
+    .nav-tab.active{background:var(--bg4,var(--bg3));color:var(--t0);box-shadow:0 1px 3px rgba(0,0,0,.3);}
+    .user-chip{display:flex;align-items:center;gap:8px;padding:3px 10px 3px 3px;background:var(--bg2);border:1px solid var(--b1);border-radius:99px;cursor:pointer;margin-left:auto;}
+    .user-av{width:24px;height:24px;background:linear-gradient(135deg,var(--green),var(--greenb));border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:var(--bg0);}
+    .main{flex:1;overflow-y:auto;padding:24px 20px 40px;}
+    .card{background:var(--bg1);border:1px solid var(--b1);border-radius:14px;overflow:hidden;margin-bottom:14px;}
+    .card-hd{padding:14px 16px 11px;border-bottom:1px solid var(--b0);display:flex;align-items:center;justify-content:space-between;}
+    .card-title{font-size:13px;font-weight:700;color:var(--t0);}
+    .hero{background:linear-gradient(135deg,var(--bg1),var(--bg2));border:1px solid var(--b1);border-radius:16px;padding:24px;margin-bottom:18px;display:flex;align-items:center;gap:18px;flex-wrap:wrap;}
+    .hero-av{width:60px;height:60px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;color:#09080A;flex-shrink:0;box-shadow:0 4px 16px rgba(0,0,0,.4);}
+    .stat-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px;}
+    .stat{background:var(--bg1);border:1px solid var(--b1);border-radius:12px;padding:14px;}
+    .stat-lbl{font-size:9.5px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;}
+    .stat-val{font-family:var(--ff-d);font-size:22px;font-weight:700;color:var(--t0);}
+    .stat-sub{font-size:11px;color:var(--t3);margin-top:4px;}
+    .badge{display:inline-flex;align-items:center;padding:2px 7px;border-radius:99px;font-size:10px;font-weight:700;}
+    .bg-g{background:var(--greendim);color:var(--greenb);}
+    .bg-r{background:var(--reddim);color:var(--redb);}
+    .bg-a{background:var(--amberdim);color:var(--amber);}
+    .bg-b{background:var(--bluedim);color:var(--blueb);}
+    .bg-v{background:rgba(124,99,232,.12);color:var(--violetb);}
+    .score-bar{height:5px;background:var(--bg3);border-radius:99px;overflow:hidden;flex:1;}
+    .score-fill{height:100%;border-radius:99px;transition:width .6s ease-out;}
+    .dt{width:100%;border-collapse:collapse;font-size:12.5px;}
+    .dt th{font-size:10px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.05em;padding:7px 12px;border-bottom:1px solid var(--b1);text-align:left;}
+    .dt td{padding:9px 12px;border-bottom:1px solid var(--b0);color:var(--t1);}
+    .dt tr:hover td{background:var(--bg2);}
+    .prog{height:4px;background:var(--bg3);border-radius:99px;overflow:hidden;margin-top:4px;}
+    .prog-fill{height:100%;border-radius:99px;}
+    .att-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+    .empty-state{padding:40px;text-align:center;color:var(--t3);}
+    .empty-state .icon{font-size:36px;margin-bottom:12px;}
+    @media(max-width:600px){.stat-row{grid-template-columns:1fr 1fr;}.hero{flex-direction:column;text-align:center;}.nav-tabs{display:none;}}
+    @media print{.nav,.nav-tabs{display:none!important;}.card{page-break-inside:avoid;}}
+  </style>
+</head>
+<body>
+<div class="app">
+  <nav class="nav">
+    <div class="nav-brand">
+      <div class="nav-mark">🎓</div>
+      <div class="nav-name">Student Portal <span>SchoolERP Academy</span></div>
+    </div>
+    <div class="nav-tabs" id="navTabs">
+      <div class="nav-tab active" onclick="setTab('overview',this)">Overview</div>
+      <div class="nav-tab" onclick="setTab('results',this)">Results</div>
+      <div class="nav-tab" onclick="setTab('attendance',this)">Attendance</div>
+      <div class="nav-tab" onclick="setTab('fees',this)">Fees</div>
+    </div>
+    <div class="user-chip" id="userChip" onclick="logout()">
+      <div class="user-av" id="userAv">?</div>
+      <span style="font-size:12px;font-weight:600;color:var(--t0)" id="userName">Loading…</span>
+    </div>
+  </nav>
+  <div class="main" id="mainContent">
+    <div style="text-align:center;padding:60px;color:var(--t2)">Loading your portal…</div>
+  </div>
+</div>
+<script>
+const ghs = n => `GHS ${Number(n||0).toLocaleString()}`;
+const fmtDate = d => d ? new Date(d).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}) : '—';
+const avBg = n => ['#C8922A','#3A8EE8','#2DBD8A','#E84545','#7C63E8','#E8973A'][(n||'').charCodeAt(0)%6];
+
+let student = null, results = [], attendance = [], payments = [], currentTab = 'overview';
+
+async function init() {
+  const data = sessionStorage.getItem('portal_student');
+  if (!data) { window.location.href = '/frontend/portal/index.html'; return; }
+  student = JSON.parse(data);
+  const initials = (student.first_name[0] + student.last_name[0]).toUpperCase();
+  document.getElementById('userAv').textContent = initials;
+  document.getElementById('userAv').style.background = avBg(student.first_name);
+  document.getElementById('userName').textContent = student.first_name;
+
+  // Use dedicated portal endpoints (no auth token required)
+  try {
+    const [r, a, p] = await Promise.all([
+      fetch('/api/portal/student/'+student.id+'/results').then(r=>r.ok?r.json():[]),
+      fetch('/api/portal/student/'+student.id+'/attendance').then(r=>r.ok?r.json():[]),
+      fetch('/api/portal/student/'+student.id+'/payments').then(r=>r.ok?r.json():[]),
+    ]);
+    results = r; attendance = a; payments = p;
+  } catch(e) { console.error(e); }
+
+  setTab('overview', document.querySelector('.nav-tab.active'));
+}
+
+function setTab(tab, el) {
+  currentTab = tab;
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  if (el) el.classList.add('active');
+  const c = document.getElementById('mainContent');
+  if (tab === 'overview') renderOverview(c);
+  else if (tab === 'results') renderResults(c);
+  else if (tab === 'attendance') renderAttendance(c);
+  else if (tab === 'fees') renderFees(c);
+}
+
+function renderOverview(c) {
+  const totalPaid = payments.reduce((a,p)=>a+Number(p.amount),0);
+  const present = attendance.filter(a=>a.status==='present'||a.status==='late').length;
+  const attRate = attendance.length ? Math.round(present/attendance.length*100) : 0;
+  const avgScore = results.length ? Math.round(results.reduce((a,r)=>a+Number(r.score),0)/results.length) : null;
+  const initials = (student.first_name[0]+student.last_name[0]).toUpperCase();
+
+  c.innerHTML = `
+    <div class="hero" style="animation:fadeUp .3s ease-out">
+      <div class="hero-av" style="background:${avBg(student.first_name)}">${initials}</div>
+      <div style="flex:1">
+        <div style="font-family:var(--ff-d);font-size:22px;font-weight:700;color:var(--t0);margin-bottom:5px">${student.first_name} ${student.last_name}</div>
+        <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:8px">
+          <span class="badge bg-b">${student.class_name||'—'}</span>
+          <span class="badge bg-v">${student.level_name||'—'}</span>
+          <span class="badge bg-g">${student.status||'active'}</span>
+        </div>
+        <div style="font-family:monospace;font-size:12.5px;color:var(--goldb);background:var(--golddim);padding:3px 9px;border-radius:5px;display:inline-block">${student.student_id}</div>
+      </div>
+      <button onclick="window.print()" style="background:var(--bg2);border:1px solid var(--b2);border-radius:8px;padding:7px 13px;color:var(--t2);font-size:12px;cursor:pointer">🖨 Print</button>
+    </div>
+
+    <div class="stat-row">
+      ${[
+        {lbl:'Attendance Rate',val:attRate+'%',sub:`${present}/${attendance.length} days`,col:attRate>=90?'var(--greenb)':attRate>=75?'var(--amber)':'var(--redb)'},
+        {lbl:'Average Score',val:avgScore!==null?avgScore+'%':'—',sub:`${results.length} subject${results.length!==1?'s':''}`,col:avgScore>=70?'var(--greenb)':avgScore>=50?'var(--amber)':'var(--redb)'},
+        {lbl:'Fees Paid',val:ghs(totalPaid),sub:`${payments.length} payment${payments.length!==1?'s':''}`,col:'var(--goldb)'},
+        {lbl:'Class',val:student.class_name||'—',sub:student.level_name||'',col:'var(--blueb)'},
+      ].map(s=>`<div class="stat" style="animation:fadeUp .3s ease-out">
+        <div class="stat-lbl">${s.lbl}</div>
+        <div class="stat-val" style="color:${s.col};font-size:${s.val.length>8?'17px':'22px'}">${s.val}</div>
+        <div class="stat-sub">${s.sub}</div>
+      </div>`).join('')}
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:13px">
+      <div class="card">
+        <div class="card-hd"><div class="card-title">Recent Results</div><a href="#" onclick="setTab('results',document.querySelectorAll('.nav-tab')[1]);return false" style="font-size:11px;color:var(--greenb)">See all →</a></div>
+        <div style="padding:6px 16px 12px">
+          ${results.length ? results.slice(0,5).map(r=>{const col=Number(r.score)>=70?'var(--greenb)':Number(r.score)>=50?'var(--amber)':'var(--redb)';return`<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--b0)">
+            <div style="font-size:12.5px;color:var(--t1);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.subject_name||'—'}</div>
+            <div class="score-bar"><div class="score-fill" style="width:${r.score}%;background:${col}"></div></div>
+            <div style="font-size:13px;font-weight:700;color:${col};width:32px;text-align:right">${r.score}</div>
+            <div style="width:22px;text-align:center"><span class="badge ${r.grade==='A'||r.grade==='B'?'bg-g':r.grade==='F'?'bg-r':'bg-a'}" style="font-size:10px">${r.grade}</span></div>
+          </div>`;}).join('') : '<div class="empty-state"><div class="icon">📊</div>No results yet</div>'}
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-hd"><div class="card-title">Attendance Summary</div><a href="#" onclick="setTab('attendance',document.querySelectorAll('.nav-tab')[2]);return false" style="font-size:11px;color:var(--greenb)">See all →</a></div>
+        <div style="padding:16px">
+          <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:7px"><span style="color:var(--t1)">Attendance Rate</span><span style="font-weight:700;color:${attRate>=90?'var(--greenb)':attRate>=75?'var(--amber)':'var(--redb)'}">${attRate}%</span></div>
+          <div class="prog" style="height:8px;margin-bottom:16px"><div class="prog-fill" style="width:${attRate}%;background:${attRate>=90?'var(--greenb)':attRate>=75?'var(--amber)':'var(--redb)'}"></div></div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+            ${[['Present',attendance.filter(a=>a.status==='present').length,'var(--greenb)'],['Late',attendance.filter(a=>a.status==='late').length,'var(--amber)'],['Absent',attendance.filter(a=>a.status==='absent').length,'var(--redb)']].map(([l,v,c])=>`<div style="background:var(--bg2);border-radius:8px;padding:10px;text-align:center"><div style="font-family:var(--ff-d);font-size:20px;font-weight:700;color:${c}">${v}</div><div style="font-size:10px;color:var(--t3);text-transform:uppercase;margin-top:3px">${l}</div></div>`).join('')}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    ${payments.length ? `<div class="card" style="margin-top:0">
+      <div class="card-hd"><div class="card-title">Recent Payments</div><a href="#" onclick="setTab('fees',document.querySelectorAll('.nav-tab')[3]);return false" style="font-size:11px;color:var(--greenb)">See all →</a></div>
+      <div style="overflow-x:auto"><table class="dt"><thead><tr><th>Amount</th><th>Method</th><th>Term</th><th>Receipt</th><th>Date</th></tr></thead>
+      <tbody>${payments.slice(0,3).map(p=>`<tr>
+        <td style="font-family:var(--ff-d);font-weight:700;color:var(--greenb)">${ghs(p.amount)}</td>
+        <td>${p.payment_method||'—'}</td><td>${p.term||'—'}</td>
+        <td style="font-family:monospace;font-size:11px;color:var(--goldb)">${p.receipt_number||'—'}</td>
+        <td>${fmtDate(p.payment_date||p.created_at)}</td>
+      </tr>`).join('')}</tbody></table></div>
+    </div>` : ''}`;
+}
+
+function renderResults(c) {
+  const byExam = {};
+  results.forEach(r=>{const k=r.exam_name||'Exam';if(!byExam[k])byExam[k]=[];byExam[k].push(r);});
+  c.innerHTML = Object.keys(byExam).length ? Object.entries(byExam).map(([exam,rows])=>{
+    const avg=Math.round(rows.reduce((a,r)=>a+Number(r.score),0)/rows.length);
+    return`<div class="card" style="animation:fadeUp .3s ease-out;margin-bottom:14px">
+      <div class="card-hd">
+        <div><div class="card-title">${exam}</div><div style="font-size:11px;color:var(--t2)">${rows[0]?.term||''} · Average: ${avg}%</div></div>
+        <div style="font-family:var(--ff-d);font-size:20px;font-weight:700;color:${avg>=70?'var(--greenb)':avg>=50?'var(--amber)':'var(--redb)'}">${avg}%</div>
+      </div>
+      <div style="padding:8px 16px 14px">
+        ${rows.map(r=>{const col=Number(r.score)>=70?'var(--greenb)':Number(r.score)>=50?'var(--amber)':'var(--redb)';const gc={A:'bg-g',B:'bg-g',C:'bg-b',D:'bg-a',E:'bg-a',F:'bg-r'};return`<div style="display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--b0)">
+          <div style="font-size:12.5px;font-weight:500;color:var(--t1);width:130px;flex-shrink:0">${r.subject_name||'—'}</div>
+          <div class="score-bar"><div class="score-fill" style="width:${r.score}%;background:${col}"></div></div>
+          <div style="font-size:14px;font-weight:700;color:${col};width:36px;text-align:right">${r.score}</div>
+          <span class="badge ${gc[r.grade]||'bg-r'}">${r.grade}</span>
+        </div>`;}).join('')}
+      </div>
+    </div>`;
+  }).join('') : `<div class="empty-state"><div class="icon">📋</div><div style="font-size:14px;font-weight:600;color:var(--t0);margin-bottom:8px">No Results Yet</div><div style="font-size:13px;color:var(--t2)">Your exam results will appear here once your teacher enters them.</div></div>`;
+}
+
+function renderAttendance(c) {
+  const present=attendance.filter(a=>a.status==='present').length;
+  const late=attendance.filter(a=>a.status==='late').length;
+  const absent=attendance.filter(a=>a.status==='absent').length;
+  const total=attendance.length;
+  const rate=total?Math.round((present+late)/total*100):0;
+  const col=rate>=90?'var(--greenb)':rate>=75?'var(--amber)':'var(--redb)';
+  c.innerHTML=`
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-bottom:14px">
+      <div class="card" style="animation:fadeUp .3s ease-out">
+        <div class="card-hd"><div class="card-title">Summary</div></div>
+        <div style="padding:18px">
+          <div style="text-align:center;margin-bottom:20px">
+            <div style="font-family:var(--ff-d);font-size:48px;font-weight:700;color:${col};line-height:1">${rate}%</div>
+            <div style="font-size:12px;color:var(--t2);margin-top:4px">Overall Attendance Rate</div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+            ${[['Present',present,'var(--greenb)'],['Late',late,'var(--amber)'],['Absent',absent,'var(--redb)']].map(([l,v,c])=>`<div style="background:var(--bg2);border-radius:8px;padding:10px;text-align:center"><div style="font-family:var(--ff-d);font-size:22px;font-weight:700;color:${c}">${v}</div><div style="font-size:10px;color:var(--t3);text-transform:uppercase;margin-top:3px">${l}</div></div>`).join('')}
+          </div>
+          ${absent>total*0.2?`<div style="margin-top:14px;background:var(--reddim);border:1px solid var(--red);border-radius:8px;padding:10px 13px;font-size:12px;color:var(--redb)">⚠️ Your attendance is below 80%. Please speak to your class teacher.</div>`:''}
+        </div>
+      </div>
+      <div class="card" style="animation:fadeUp .3s ease-out;animation-delay:60ms">
+        <div class="card-hd"><div class="card-title">Recent Record</div></div>
+        <div style="padding:6px 16px 12px">
+          ${attendance.slice(-10).reverse().map(a=>`<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--b0)">
+            <div class="att-dot" style="background:${a.status==='present'?'var(--greenb)':a.status==='late'?'var(--amber)':'var(--redb)'}"></div>
+            <div style="flex:1;font-size:12.5px;color:var(--t0)">${fmtDate(a.date)}</div>
+            <span class="badge ${a.status==='present'?'bg-g':a.status==='late'?'bg-a':'bg-r'}">${a.status}</span>
+          </div>`).join('')||'<div class="empty-state" style="padding:20px">No records yet</div>'}
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderFees(c) {
+  const total = payments.reduce((a,p)=>a+Number(p.amount),0);
+  c.innerHTML = `
+    <div class="card" style="animation:fadeUp .3s ease-out;margin-bottom:14px">
+      <div class="card-hd"><div class="card-title">Fee Summary</div></div>
+      <div style="padding:18px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px">
+        <div style="background:var(--greendim);border:1px solid var(--greenb);border-radius:10px;padding:14px;text-align:center">
+          <div style="font-family:var(--ff-d);font-size:20px;font-weight:700;color:var(--greenb)">${ghs(total)}</div>
+          <div style="font-size:11px;color:var(--t2);margin-top:4px">Total Paid</div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--b1);border-radius:10px;padding:14px;text-align:center">
+          <div style="font-family:var(--ff-d);font-size:20px;font-weight:700;color:var(--t0)">${payments.length}</div>
+          <div style="font-size:11px;color:var(--t2);margin-top:4px">Payments Made</div>
+        </div>
+        <div style="background:var(--golddim);border:1px solid var(--goldb);border-radius:10px;padding:14px;text-align:center">
+          <div style="font-family:var(--ff-d);font-size:20px;font-weight:700;color:var(--goldb)">${payments[0]?.term||'—'}</div>
+          <div style="font-size:11px;color:var(--t2);margin-top:4px">Latest Term</div>
+        </div>
+      </div>
+    </div>
+    ${payments.length ? `<div class="card" style="animation:fadeUp .3s ease-out;animation-delay:60ms">
+      <div class="card-hd"><div class="card-title">Payment History</div></div>
+      <div style="overflow-x:auto"><table class="dt">
+        <thead><tr><th>Amount</th><th>Method</th><th>Term</th><th>Year</th><th>Receipt No.</th><th>Date</th></tr></thead>
+        <tbody>${payments.map(p=>`<tr>
+          <td style="font-family:var(--ff-d);font-weight:700;color:var(--greenb)">${ghs(p.amount)}</td>
+          <td><span class="badge bg-b">${p.payment_method||'—'}</span></td>
+          <td>${p.term||'—'}</td><td style="color:var(--t2)">${p.academic_year||'—'}</td>
+          <td style="font-family:monospace;font-size:11px;color:var(--goldb)">${p.receipt_number||'—'}</td>
+          <td style="color:var(--t2)">${fmtDate(p.payment_date||p.created_at)}</td>
+        </tr>`).join('')}</tbody>
+      </table></div>
+    </div>` : `<div class="empty-state"><div class="icon">💳</div><div style="font-size:14px;font-weight:600;color:var(--t0);margin-bottom:8px">No Payments Yet</div><div style="font-size:13px;color:var(--t2)">Your fee payment history will appear here.</div></div>`}`;
+}
+
+function logout() {
+  sessionStorage.removeItem('portal_student');
+  window.location.href = '/frontend/portal/index.html';
+}
+
+init();
+</script>
+</body>
+</html>

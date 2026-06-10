@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>SchoolERP — Payments</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/frontend/dashboard/css/admin_dashboard.css">
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-wrap">
+    <div class="topbar"><span class="tb-title">Payments</span><div class="user-pill" id="topbarUser"></div></div>
+    <div class="main-content">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:13px;margin-bottom:20px">
+        <div><div class="pg-title">Payment Records</div><div class="pg-desc" id="desc">Loading…</div></div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-ghost" onclick="exportCSV()">⬇ Export</button>
+          <button class="btn btn-gold" onclick="openAdd()">➕ New Payment</button>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:11px;margin-bottom:18px" id="summaryCards"></div>
+      <div class="panel fu">
+        <div class="panel-head" style="flex-wrap:wrap;gap:10px">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;flex:1">
+            <div class="search"><span style="color:var(--t3);font-size:12px">🔍</span><input id="search" placeholder="Search student or receipt…" oninput="filterRows()"></div>
+            <select class="fsel" id="methodFilter" onchange="filterRows()"><option value="">All Methods</option><option>Cash</option><option>Mobile Money</option><option>Bank Transfer</option><option>Cheque</option></select>
+            <select class="fsel" id="termFilter" onchange="filterRows()"><option value="">All Terms</option><option>First Term</option><option>Second Term</option><option>Third Term</option></select>
+          </div>
+          <span id="rc" style="font-size:12px;color:var(--t2)"></span>
+        </div>
+        <div class="dt-wrap"><table class="dt">
+          <thead><tr><th>Student</th><th>Amount</th><th>Method</th><th>Term</th><th>Academic Year</th><th>Receipt No.</th><th>Date</th><th></th></tr></thead>
+          <tbody id="tbody"></tbody>
+        </table></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:11px 16px;border-top:1px solid var(--b0)">
+          <span id="totalLabel" style="font-size:12px;color:var(--t2)"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="globalModal" class="modal-ov" style="display:none"></div>
+<div class="toast-ctr" id="toastCtr"></div>
+<script src="/js/utils.js"></script>
+<script>
+if(!authGuard(['finance','admin'])){}
+renderSidebar('payments');
+let all=[],filtered=[],students=[];
+// Draft auto-save for payment forms (Section 6)
+function wirePaymentDraft(studentId) {
+  setInterval(() => {
+    const amt = document.getElementById('pAmt')?.value;
+    const meth = document.getElementById('pMeth')?.value;
+    if (amt) DraftManager.save('payment_'+studentId, { amount: amt, method: meth });
+  }, 10000);
+}
+
+function showReceiptModal(receipt) {
+  const fa = v => 'GHS ' + Number(v||0).toLocaleString('en-GH',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const items = Array.isArray(receipt.payment_items) ? receipt.payment_items : [];
+  const os = Number(receipt.outstanding_balance||receipt.balance_after||0);
+  const school = (JSON.parse(localStorage.getItem('schoolerp_info')||'{}')).school_name || 'SchoolERP Academy';
+  showModal('<div class="modal-box" style="max-width:480px">'
+    + '<div class="modal-hd" style="background:var(--greendim)">'
+    + '<span class="modal-title" style="color:var(--greenb)">✅ Receipt — ' + receipt.receipt_number + '</span>'
+    + '<div style="display:flex;gap:6px"><button class="btn btn-ghost" style="font-size:11px" onclick="window.print()">🖨 Print</button>'
+    + '<button class="btn-ic" onclick="closeModal()">✕</button></div></div>'
+    + '<div class="modal-bd">'
+    + '<div style="text-align:center;padding:8px 0 12px"><div style="font-family:var(--ff-d);font-size:15px;font-weight:700;color:var(--t0)">' + school + '</div>'
+    + '<div style="font-size:11px;color:var(--t2)">OFFICIAL PAYMENT RECEIPT</div></div>'
+    + '<div style="background:var(--bg2);border-radius:8px;padding:12px;margin-bottom:12px;font-size:12.5px">'
+    + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">'
+    + '<div><span style="color:var(--t2)">Student:</span> <strong>' + (receipt.student && receipt.student.full_name||'—') + '</strong></div>'
+    + '<div><span style="color:var(--t2)">ID:</span> ' + (receipt.student && receipt.student.student_id||'—') + '</div>'
+    + '<div><span style="color:var(--t2)">Class:</span> ' + (receipt.student && receipt.student.class||'—') + '</div>'
+    + '<div><span style="color:var(--t2)">Date:</span> ' + (receipt.payment_date||new Date().toISOString().slice(0,10)) + '</div>'
+    + '<div><span style="color:var(--t2)">Term:</span> ' + (receipt.term||'—') + '</div>'
+    + '<div><span style="color:var(--t2)">Method:</span> ' + (receipt.payment_method||'Cash') + '</div>'
+    + (receipt.reference ? '<div style="grid-column:1/-1"><span style="color:var(--t2)">Ref:</span> ' + receipt.reference + '</div>' : '')
+    + '</div></div>'
+    + '<div style="margin-bottom:12px">'
+    + items.map(function(i){ return '<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--b0);font-size:13px"><span style="color:var(--t1)">' + i.fee_type + '</span><strong>' + fa(i.amount) + '</strong></div>'; }).join('')
+    + '<div style="display:flex;justify-content:space-between;padding:6px 0;font-size:13.5px;font-weight:700;color:var(--goldb)"><span>TOTAL PAID</span><span>' + fa(receipt.total_paid) + '</span></div>'
+    + '</div>'
+    + '<div style="background:' + (os>0 ? 'var(--reddim)' : 'var(--greendim)') + ';border-radius:8px;padding:10px 12px">'
+    + '<div style="display:flex;justify-content:space-between;margin-bottom:3px;font-size:12.5px"><span style="color:var(--t2)">Balance before:</span><span>' + fa(receipt.balance_before) + '</span></div>'
+    + '<div style="display:flex;justify-content:space-between;font-weight:700;font-size:13px;color:' + (os>0 ? 'var(--redb)' : 'var(--greenb)') + '">'
+    + '<span>' + (os>0 ? '⚠ Outstanding' : '✓ Fully Paid') + '</span><span>' + fa(os) + '</span></div></div>'
+    + '</div>'
+    + '<div class="modal-ft"><button class="btn btn-ghost" onclick="closeModal()">Close</button>'
+    + '<a class="btn btn-gold" href="/api/pdf/receipt/' + (receipt.id||'1') + '" target="_blank" style="text-decoration:none">📄 PDF</a>'
+    + '<button class="btn btn-gold" onclick="window.print()">🖨 Print</button></div>'
+    + '</div>');
+}
+
+async function load(){
+  [all,students]=await Promise.all([_get('/api/finance/payments'),_get('/api/students')]);
+  document.getElementById('desc').textContent=`${all.length} payment records`;
+  const total=all.reduce((a,p)=>a+Number(p.amount),0);
+  const thisMonth=all.filter(p=>new Date(p.payment_date).getMonth()===new Date().getMonth()).reduce((a,p)=>a+Number(p.amount),0);
+  document.getElementById('summaryCards').innerHTML=[
+    {lbl:'Total Payments',val:all.length,col:'var(--blue)'},
+    {lbl:'Total Collected',val:ghs(total),col:'var(--greenb)'},
+    {lbl:'This Month',val:ghs(thisMonth),col:'var(--goldb)'},
+  ].map((s,i)=>`<div class="stat-card" style="animation-delay:${i*60}ms"><div class="stat-lbl">${s.lbl}</div><div class="stat-val" style="font-size:${s.val.toString().length>8?'16px':'22px'};color:${s.col}">${s.val}</div></div>`).join('');
+  filterRows();
+}
+function filterRows(){
+  const s=document.getElementById('search').value.toLowerCase();
+  const mf=document.getElementById('methodFilter').value;
+  const tf=document.getElementById('termFilter').value;
+  filtered=all.filter(p=>(!s||(p.first_name+' '+p.last_name).toLowerCase().includes(s)||(p.receipt_number||'').toLowerCase().includes(s)||(p.student_id||'').includes(s))&&(!mf||p.payment_method===mf)&&(!tf||p.term===tf));
+  const total=filtered.reduce((a,p)=>a+Number(p.amount),0);
+  document.getElementById('rc').textContent=filtered.length+' result'+(filtered.length!==1?'s':'');
+  document.getElementById('totalLabel').textContent=`Showing total: ${ghs(total)}`;
+  document.getElementById('tbody').innerHTML=filtered.length?filtered.map(p=>`<tr>
+    <td><div style="font-weight:600;color:var(--t0);font-size:13px">${p.first_name} ${p.last_name}</div><div style="font-size:11px;color:var(--t2)">${p.student_code||''}</div></td>
+    <td style="font-family:var(--ff-d);font-weight:700;color:var(--greenb);font-size:15px">${ghs(p.amount)}</td>
+    <td><span class="badge bg-b">${p.payment_method||'Cash'}</span></td>
+    <td style="font-size:12px;color:var(--t1)">${p.term||'—'}</td>
+    <td style="font-size:12px;color:var(--t2)">${p.academic_year||'—'}</td>
+    <td><span style="font-family:monospace;font-size:11.5px;color:var(--goldb)">${p.receipt_number||'—'}</span></td>
+    <td style="font-size:12px;color:var(--t2)">${fmtDate(p.payment_date||p.created_at)}</td>
+    <td><button class="btn btn-ghost" style="font-size:11px" onclick='printReceipt(${JSON.stringify(p).replace(/'/g,"&#39;")})'>🖨</button></td>
+  </tr>`).join(''):'<tr><td colspan="8" style="text-align:center;padding:30px;color:var(--t3)">No payments found</td></tr>';
+}
+function openAdd(){
+  showModal(`<div class="modal-box">
+    <div class="modal-hd"><span class="modal-title">New Payment</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+    <div class="modal-bd">
+      <div class="form-grp"><label class="form-lbl">Student</label>
+        <select class="form-inp" id="pStu" style="padding:10px 13px"><option value="">Select student</option>${students.map(s=>`<option value="${s.id}">${s.first_name} ${s.last_name} — ${s.student_id}</option>`).join('')}</select></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:13px">
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Amount (GHS)</label><input class="form-inp" id="pAmt" type="number" placeholder="e.g. 950"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Method</label><select class="form-inp" id="pMeth" style="padding:10px 13px"><option>Cash</option><option>Mobile Money</option><option>Bank Transfer</option><option>Cheque</option></select></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Term</label><select class="form-inp" id="pTerm" style="padding:10px 13px"><option>First Term</option><option>Second Term</option><option selected>Third Term</option></select></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Year</label><input class="form-inp" id="pYear" value="2025-2026"></div>
+      </div>
+    </div>
+    <div class="modal-ft"><button class="btn btn-ghost" onclick="closeModal()">Cancel</button><button class="btn btn-gold" onclick="submit()">💳 Record</button></div>
+  </div>`);
+}
+async function submit(){
+  const sid=document.getElementById('pStu').value,amt=document.getElementById('pAmt').value;
+  if(!sid||!amt){toast('Student and amount required','e');return;}
+  try{const r=await _post('/api/finance/payments',{student_id:Number(sid),amount:Number(amt),payment_method:document.getElementById('pMeth').value,term:document.getElementById('pTerm').value,academic_year:document.getElementById('pYear').value});DraftManager.clear('payment_'+sid);closeModal();toast('Payment recorded — '+r.receipt_number,'s');UndoBar.show('Payment GHS '+Number(amt).toLocaleString()+' recorded',()=>toast('Contact admin to reverse payments','i'),5000);
+        // §9 — Immediately open print receipt dialog
+        if (r.receipt) showReceiptModal(r.receipt);
+        await load();}
+  catch(e){toast('Failed: '+e.message,'e');}
+}
+function printReceipt(p) {
+  const month = new Date(p.payment_date || p.created_at).toLocaleDateString('en-GB', {month:'long', year:'numeric'});
+  showModal(`<div class="modal-box" style="max-width:460px">
+    <div class="modal-hd"><span class="modal-title">Payment Receipt</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+    <div class="modal-bd">
+      <div id="receiptBody" style="background:var(--bg0);border:1px solid var(--b2);border-radius:10px;padding:22px">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:18px;padding-bottom:14px;border-bottom:2px solid var(--goldb)">
+          <div style="width:38px;height:38px;background:linear-gradient(135deg,var(--gold),var(--goldb));border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--bg0)">🎓</div>
+          <div>
+            <div style="font-family:var(--ff-d);font-size:16px;font-weight:700;color:var(--t0)">SchoolERP Academy</div>
+            <div style="font-size:10.5px;color:var(--t3)">Fee Payment Receipt</div>
+          </div>
+          <div style="margin-left:auto;text-align:right">
+            <div style="font-family:monospace;font-size:13px;color:var(--goldb);font-weight:700">${p.receipt_number||'—'}</div>
+            <div style="font-size:10px;color:var(--t3)">${fmtDate(p.payment_date||p.created_at)}</div>
+          </div>
+        </div>
+        <div style="margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--b1)">
+          <div style="font-size:11px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px">Received From</div>
+          <div style="font-family:var(--ff-d);font-size:17px;font-weight:700;color:var(--t0)">${p.first_name} ${p.last_name}</div>
+          <div style="font-size:12px;color:var(--t2)">${p.student_id||'—'}</div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px">
+          ${[['Term',p.term||'—'],['Academic Year',p.academic_year||'—'],['Payment Method',p.payment_method||'Cash'],['Status',p.status||'Completed']].map(([k,v])=>`<div style="background:var(--bg2);border-radius:6px;padding:9px 12px"><div style="font-size:9.5px;color:var(--t3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px">${k}</div><div style="font-size:12.5px;font-weight:600;color:var(--t0)">${v}</div></div>`).join('')}
+        </div>
+        <div style="background:var(--golddim);border:1px solid var(--goldb);border-radius:9px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+          <span style="font-size:12.5px;font-weight:700;color:var(--t0)">Amount Paid</span>
+          <span style="font-family:var(--ff-d);font-size:24px;font-weight:700;color:var(--goldb)">${ghs(p.amount)}</span>
+        </div>
+        <div style="font-size:10.5px;color:var(--t3);text-align:center;line-height:1.5">
+          This is an official payment receipt issued by SchoolERP Academy.<br>
+          Please retain for your records.
+        </div>
+      </div>
+    </div>
+    <div class="modal-ft">
+      <button class="btn btn-ghost" onclick="window.print()">🖨 Print</button>
+      <button class="btn btn-gold" onclick="closeModal()">Close</button>
+    </div>
+  </div>\`);
+}
+
+function exportCSV(){
+  const rows=[['Student','Amount','Method','Term','Receipt','Date'],...filtered.map(p=>[p.first_name+' '+p.last_name,p.amount,p.payment_method,p.term,p.receipt_number,p.payment_date])];
+  const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(rows.map(r=>r.join(',')).join('\n'));a.download='payments_'+today()+'.csv';a.click();toast('Exported','s');
+}
+load();
+</script>
+</body>
+</html>

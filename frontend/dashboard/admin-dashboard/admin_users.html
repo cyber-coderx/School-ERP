@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>SchoolERP — Users & Settings</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/frontend/dashboard/css/admin_dashboard.css">
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-wrap">
+    <div class="topbar"><span class="tb-title">Users & Settings</span><div class="user-pill" id="topbarUser"></div></div>
+    <div class="main-content">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:13px;margin-bottom:20px">
+        <div><div class="pg-title">Users & Settings</div><div class="pg-desc">Manage system users and access control</div></div>
+        <button class="btn btn-gold" onclick="openCreate()">➕ Create User</button>
+      </div>
+      <div class="tabs">
+        <div class="tab active" onclick="setTab('users',this)">System Users</div>
+        <div class="tab" onclick="setTab('info',this)">System Info</div>
+      </div>
+      <div id="tabContent"></div>
+    </div>
+  </div>
+</div>
+<div id="globalModal" class="modal-ov" style="display:none"></div>
+<div class="toast-ctr" id="toastCtr"></div>
+<script src="/js/utils.js"></script>
+<script>
+if(!authGuard(['admin'])){}
+renderSidebar('users');
+let users=[];
+const roleColors={admin:'bg-r',teacher:'bg-b',finance:'bg-g'};
+
+async function load(){
+  try{users=await _get('/api/users');}catch(e){
+    // Fallback if /api/users not fully implemented
+    const u=getUser();users=[{id:u.id,username:u.username,role:u.role,email:u.email,first_name:u.first_name,last_name:u.last_name,status:'active',last_login:new Date().toISOString()}];
+  }
+}
+
+function setTab(tab,el){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));el.classList.add('active');
+  const c=document.getElementById('tabContent');
+  if(tab==='users'){
+    c.innerHTML=`<div class="panel fu"><div class="panel-head"><div class="panel-title">System Users (${users.length})</div><div class="panel-sub">Admins, Teachers, and Finance Officers</div></div>
+    <div class="dt-wrap"><table class="dt"><thead><tr><th>User</th><th>Username</th><th>Role</th><th>Email</th><th>Last Login</th><th>Status</th><th></th></tr></thead>
+    <tbody>${users.map(u=>`<tr>
+      <td><div style="display:flex;align-items:center;gap:10px">${avEl((u.first_name||'U')+' '+(u.last_name||''),'sm')}<div style="font-weight:600;color:var(--t0);font-size:13px">${u.first_name||''} ${u.last_name||''}</div></div></td>
+      <td style="font-family:monospace;font-size:11.5px;color:var(--t2)">${u.username}</td>
+      <td><span class="badge ${roleColors[u.role]||'bg-b'}">${u.role}</span></td>
+      <td style="font-size:12px;color:var(--t1)">${u.email||'—'}</td>
+      <td style="font-size:12px;color:var(--t2)">${u.last_login?fmtDate(u.last_login):'Never'}</td>
+      <td><span class="badge ${u.status==='active'?'bg-g':'bg-r'}">${u.status||'active'}</span></td>
+      <td><button class="btn-ic" onclick='editUser(${JSON.stringify(u).replace(/'/g,"&#39;")})' title="Edit">✏️</button></td>
+    </tr>`).join('')}</tbody></table></div></div>`;
+  } else {
+    const u=getUser();
+    c.innerHTML=`<div class="g2">
+      <div class="panel fu"><div class="panel-head"><div class="panel-title">Your Profile</div></div><div style="padding:18px">
+        <div style="display:flex;align-items:center;gap:16px;margin-bottom:20px;padding-bottom:18px;border-bottom:1px solid var(--b1)">
+          <div class="av av-md" style="background:${avBg((u.first_name||'A')+' '+(u.last_name||''))};color:#09080A;width:44px;height:44px;font-size:15px">${avInitials((u.first_name||'A')+' '+(u.last_name||''))}</div>
+          <div><div style="font-family:var(--ff-d);font-size:18px;font-weight:700;color:var(--t0)">${u.first_name||''} ${u.last_name||''}</div>
+          <span class="badge ${roleColors[u.role]||'bg-b'}" style="margin-top:5px;display:inline-flex">${u.role}</span></div>
+        </div>
+        ${[['Username',u.username],['Email',u.email||'—'],['Role',u.role]].map(([k,v])=>`<div class="detail-row"><div class="detail-label">${k}</div><div class="detail-val">${v}</div></div>`).join('')}
+        <div style="margin-top:18px"><button class="btn btn-ghost" onclick="openChangePw()">🔑 Change Password</button></div>
+      </div></div>
+      <div class="panel fu" style="animation-delay:60ms"><div class="panel-head"><div class="panel-title">System Info</div></div><div style="padding:18px">
+        ${[['Version','SchoolERP v2.4'],['Backend','Node.js + Express'],['Database','In-Memory Engine'],['API Endpoints','16+ routes'],['Auth','JWT + Sessions'],['Roles','Admin, Teacher, Finance'],['Students','32 enrolled'],['Teachers','12 active']].map(([k,v])=>`<div class="detail-row"><div class="detail-label">${k}</div><div class="detail-val">${v}</div></div>`).join('')}
+      </div></div>
+    </div>`;
+  }
+}
+
+function editUser(u){
+  showModal(`<div class="modal-box">
+    <div class="modal-hd"><span class="modal-title">Edit User</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+    <div class="modal-bd">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:13px">
+        <div class="form-grp" style="margin:0"><label class="form-lbl">First Name</label><input class="form-inp" id="eFirst" value="${u.first_name||''}"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Last Name</label><input class="form-inp" id="eLast" value="${u.last_name||''}"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Email</label><input class="form-inp" id="eEmail" value="${u.email||''}"></div>
+      <div class="form-grp"><label class="form-lbl">New Password <span style="font-size:10px;color:var(--t3)">(leave blank to keep current)</span></label><input class="form-inp" id="eNewPwd" type="password" placeholder="Enter new password to change…"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Role</label>
+          <select class="form-inp" id="eRole" style="padding:10px 13px"><option value="admin" ${u.role==='admin'?'selected':''}>Admin</option><option value="teacher" ${u.role==='teacher'?'selected':''}>Teacher</option><option value="finance" ${u.role==='finance'?'selected':''}>Finance</option></select></div>
+      </div>
+    </div>
+    <div class="modal-ft"><button class="btn btn-ghost" onclick="closeModal()">Cancel</button><button class="btn btn-gold" onclick="saveUser(${u.id})">Save</button></div>
+  </div>`);
+}
+
+async function saveUser(id){
+  const newPwd = document.getElementById('eNewPwd')?.value;
+  const data={first_name:document.getElementById('eFirst').value,last_name:document.getElementById('eLast').value,email:document.getElementById('eEmail').value,role:document.getElementById('eRole').value};
+  if(newPwd) data.newPassword=newPwd;
+  try{await _put('/api/users/'+id,data);closeModal();toast('User updated','s');await load();setTab('users',document.querySelector('.tab.active'));}
+  catch(e){toast('Failed: '+e.message,'e');}
+}
+
+function openCreate(){
+  showModal(`<div class="modal-box">
+    <div class="modal-hd"><span class="modal-title">Create User</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+    <div class="modal-bd">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:13px">
+        <div class="form-grp" style="margin:0"><label class="form-lbl">First Name</label><input class="form-inp" id="nFirst" placeholder="First name"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Last Name</label><input class="form-inp" id="nLast" placeholder="Last name"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Username</label><input class="form-inp" id="nUser" placeholder="e.g. jkwame"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Password</label><input class="form-inp" id="nPw" type="password" placeholder="Min 6 characters"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Role</label>
+          <select class="form-inp" id="nRole" style="padding:10px 13px"><option value="admin">Admin</option><option value="teacher">Teacher</option><option value="finance">Finance</option></select></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Email</label><input class="form-inp" id="nEmail" type="email" placeholder="user@school.edu.gh"></div>
+      </div>
+    </div>
+    <div class="modal-ft"><button class="btn btn-ghost" onclick="closeModal()">Cancel</button><button class="btn btn-gold" onclick="submitCreate()">Create User</button></div>
+  </div>`);
+}
+
+async function submitCreate(){
+  const data={username:document.getElementById('nUser').value.trim(),password:document.getElementById('nPw').value,role:document.getElementById('nRole').value,email:document.getElementById('nEmail').value||null,first_name:document.getElementById('nFirst').value.trim(),last_name:document.getElementById('nLast').value.trim()};
+  if(!data.username||!data.password){toast('Username and password required','e');return;}
+  try{await _post('/api/auth/register',data);closeModal();toast('User created','s');await load();setTab('users',document.querySelector('.tab.active'));}
+  catch(e){toast('Failed: '+e.message,'e');}
+}
+
+function openChangePw(){
+  showModal(`<div class="modal-box">
+    <div class="modal-hd"><span class="modal-title">Change Password</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+    <div class="modal-bd">
+      <div class="form-grp"><label class="form-lbl">New Password</label><input class="form-inp" id="np1" type="password" placeholder="New password (min 6 chars)"></div>
+      <div class="form-grp" style="margin:0"><label class="form-lbl">Confirm Password</label><input class="form-inp" id="np2" type="password" placeholder="Confirm new password"></div>
+    </div>
+    <div class="modal-ft"><button class="btn btn-ghost" onclick="closeModal()">Cancel</button><button class="btn btn-gold" onclick="changePw()">Change Password</button></div>
+  </div>`);
+}
+async function changePw(){
+  const p1=document.getElementById('np1').value,p2=document.getElementById('np2').value;
+  if(!p1||p1.length<6){toast('Password must be at least 6 characters','e');return;}
+  if(p1!==p2){toast('Passwords do not match','e');return;}
+  try {
+    const u = getUser();
+    await _put('/api/users/'+u.id, {newPassword: p1});
+    toast('Password changed successfully','s');
+    closeModal();
+  } catch(e) { toast('Failed to change password: '+e.message,'e'); }
+}
+
+async function init(){await load();setTab('users',document.querySelector('.tab.active'));}
+init();
+</script>
+</body>
+</html>

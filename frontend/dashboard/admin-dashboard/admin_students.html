@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>SchoolERP — Students</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/frontend/dashboard/css/admin_dashboard.css">
+  <style>
+    .skel{background:linear-gradient(90deg,var(--bg2) 25%,var(--bg3) 50%,var(--bg2) 75%);background-size:200% 100%;animation:shimmer 1.5s infinite;border-radius:4px;}
+    @keyframes shimmer{0%{background-position:-200% 0}100%{background-position:200% 0}}
+    .pg-row{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:13px;margin-bottom:20px;}
+    .pager{display:flex;gap:5px;align-items:center;}
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-wrap">
+    <div class="topbar">
+      <span class="tb-title">Students</span>
+      <span class="tb-date" id="todayDate"></span>
+      <div class="user-pill" id="topbarUser"></div>
+    </div>
+    <div class="main-content">
+      <div class="pg-row">
+        <div><div class="pg-title">Students</div><div class="pg-desc" id="countDesc">Loading…</div></div>
+        <a href="/frontend/dashboard/admin-dashboard/admin_import.html" class="btn btn-ghost">📥 Bulk Import</a>
+        <a href="/frontend/student-admission.html" class="btn btn-gold" style="text-decoration:none">➕ Enroll New Student</a>
+      </div>
+
+      <div class="panel fu">
+        <div class="panel-head" style="flex-wrap:wrap;gap:10px">
+          <div class="filter-row" style="flex:1;flex-wrap:wrap;gap:8px">
+            <div class="search">
+              <span style="color:var(--t3);font-size:12px">🔍</span>
+              <input id="searchInput" placeholder="Search name or ID…" oninput="filterStudents()">
+            </div>
+            <select class="fsel" id="classFilter" onchange="filterStudents()"><option value="">All Classes</option></select>
+            <select class="fsel" id="statusFilter" onchange="filterStudents()">
+              <option value="">All Status</option>
+              <option value="active">Active</option><option value="inactive">Inactive</option>
+              <option value="graduated">Graduated</option><option value="transferred">Transferred</option>
+            </select>
+          </div>
+          <span id="resultCount" style="font-size:12px;color:var(--t2);white-space:nowrap"></span>
+        </div>
+        <div class="dt-wrap">
+          <table class="dt">
+            <thead><tr><th>Student</th><th>ID</th><th>Class</th><th>Gender</th><th>Guardian</th><th>Status</th><th>Enrolled</th><th></th></tr></thead>
+            <tbody id="studentBody">
+              <tr><td colspan="8" style="text-align:center;padding:30px;color:var(--t3)"><div style="display:inline-block" class="spin-sm"></div> Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:11px 16px;border-top:1px solid var(--b0)">
+          <span id="pageInfo" style="font-size:12px;color:var(--t2)"></span>
+          <div class="pager" id="pager"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="globalModal" class="modal-ov" style="display:none"></div>
+<div class="toast-ctr" id="toastCtr"></div>
+<script src="/js/utils.js"></script>
+<script>
+if (!authGuard(['admin'])) {}
+renderSidebar('students');
+document.getElementById('todayDate').textContent = new Date().toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+
+const PER = 12;
+let allStudents = [], filtered = [], page = 1, allClasses = [];
+
+async function load() {
+  try {
+    [allStudents, allClasses] = await Promise.all([_get('/api/students'), _get('/api/classes')]);
+    document.getElementById('countDesc').textContent = `${allStudents.length} enrolled students across all classes`;
+    // Populate class filter
+    const cf = document.getElementById('classFilter');
+    [...new Set(allStudents.map(s=>s.class_name).filter(Boolean))].sort().forEach(c => {
+      const o = document.createElement('option'); o.value = c; o.textContent = c; cf.appendChild(o);
+    });
+    filterStudents();
+  } catch(e) { toast('Failed to load students: ' + e.message, 'e'); }
+}
+
+function filterStudents() {
+  const s = document.getElementById('searchInput').value.toLowerCase();
+  const cls = document.getElementById('classFilter').value;
+  const st = document.getElementById('statusFilter').value;
+  filtered = allStudents.filter(r =>
+    (!s || (r.first_name+' '+r.last_name).toLowerCase().includes(s) || (r.student_id||'').toLowerCase().includes(s)) &&
+    (!cls || r.class_name === cls) &&
+    (!st || r.status === st)
+  );
+  page = 1;
+  document.getElementById('resultCount').textContent = filtered.length + ' result' + (filtered.length!==1?'s':'');
+  render();
+}
+
+function render() {
+  const total = filtered.length, pages = Math.ceil(total/PER);
+  const rows = filtered.slice((page-1)*PER, page*PER);
+  document.getElementById('pageInfo').textContent = total ? `${(page-1)*PER+1}–${Math.min(page*PER,total)} of ${total}` : '';
+
+  document.getElementById('studentBody').innerHTML = rows.length ? rows.map(s => `
+    <tr>
+      <td><div style="display:flex;align-items:center;gap:10px">${avEl(s.first_name+' '+s.last_name)}
+        <div><div style="font-weight:600;color:var(--t0);font-size:13px">${s.first_name} ${s.last_name}</div>
+        <div style="font-size:11px;color:var(--t2)">${s.email||s.phone||'—'}</div></div></div></td>
+      <td><span style="font-family:monospace;font-size:11.5px;color:var(--t2)">${s.student_id}</span></td>
+      <td>${s.class_name||'—'}</td>
+      <td style="text-transform:capitalize">${s.gender||'—'}</td>
+      <td><div style="font-size:12px">${s.guardian_name||'—'}</div><div style="font-size:11px;color:var(--t2)">${s.guardian_phone||''}</div></td>
+      <td><span class="badge ${s.status==='active'?'bg-g':s.status==='graduated'?'bg-b':'bg-r'}">${s.status||'active'}</span></td>
+      <td style="font-size:12px;color:var(--t2)">${fmtDate(s.enrollment_date||s.created_at)}</td>
+      <td><div style="display:flex;gap:4px">
+        <a class="btn-ic" href="/frontend/dashboard/admin-dashboard/student_profile.html?id=${s.id}" title="View Profile">👁</a>
+        <button class="btn-ic" onclick='editStudent(${JSON.stringify(s).replace(/'/g,"&#39;")})' title="Edit">✏️</button>
+        <button class="btn-ic" onclick="deleteStudent(${s.id},'${s.first_name} ${s.last_name}')" title="Delete" style="color:var(--redb)">🗑</button>
+      </div></td>
+    </tr>`).join('') :
+    '<tr><td colspan="8" style="text-align:center;padding:40px;color:var(--t3)">📭 No students found</td></tr>';
+
+  // Pager
+  const pr = document.getElementById('pager');
+  pr.innerHTML = pages > 1 ? [
+    `<button class="btn btn-ghost" style="padding:5px 10px;font-size:11px" onclick="goPage(${page-1})" ${page===1?'disabled':''}>← Prev</button>`,
+    ...Array.from({length:pages},(_,i)=>i+1).filter(p=>Math.abs(p-page)<=2).map(p=>
+      `<button class="btn ${p===page?'btn-gold':'btn-ghost'}" style="padding:5px 10px;font-size:11px" onclick="goPage(${p})">${p}</button>`),
+    `<button class="btn btn-ghost" style="padding:5px 10px;font-size:11px" onclick="goPage(${page+1})" ${page===pages?'disabled':''}>Next →</button>`
+  ].join('') : '';
+}
+
+function goPage(p) { page = p; render(); }
+
+function viewStudent(s) {
+  showModal(`<div class="modal-box">
+    <div class="modal-hd"><span class="modal-title">Student Profile</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+    <div class="modal-bd">
+      <div style="display:flex;align-items:center;gap:14px;margin-bottom:18px;padding-bottom:16px;border-bottom:1px solid var(--b1)">
+        <div class="av av-md" style="background:${avBg(s.first_name+' '+s.last_name)};color:#09080A;width:44px;height:44px;font-size:15px">${avInitials(s.first_name+' '+s.last_name)}</div>
+        <div><div style="font-family:var(--ff-d);font-size:18px;font-weight:700;color:var(--t0)">${s.first_name} ${s.last_name}</div>
+        <div style="display:flex;gap:6px;margin-top:5px"><span class="badge bg-b">${s.class_name||'—'}</span><span class="badge bg-g">${s.status||'active'}</span></div></div>
+      </div>
+      ${[['Student ID',s.student_id],['Class',s.class_name||'—'],['Level',s.level_name||'—'],['Gender',s.gender||'—'],['Date of Birth',fmtDate(s.date_of_birth)],['Phone',s.phone||'—'],['Email',s.email||'—'],['Guardian',s.guardian_name||'—'],['Guardian Phone',s.guardian_phone||'—'],['Enrolled',fmtDate(s.enrollment_date||s.created_at)]].map(([k,v])=>
+        `<div style="display:flex;gap:8px;padding:9px 0;border-bottom:1px solid var(--b0)"><div style="font-size:10.5px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.05em;width:120px;flex-shrink:0;padding-top:1px">${k}</div><div style="font-size:13px;color:var(--t0)">${v}</div></div>`).join('')}
+    </div>
+    <div class="modal-ft"><button class="btn btn-ghost" onclick="closeModal();editStudent(${JSON.stringify(s).replace(/"/g,'&quot;')})">✏️ Edit</button><button class="btn btn-gold" onclick="closeModal()">Close</button></div>
+  </div>`);
+}
+
+function editStudent(s) {
+  showModal(`<div class="modal-box">
+    <div class="modal-hd"><span class="modal-title">Edit Student</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+    <div class="modal-bd">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:13px">
+        <div class="form-grp" style="margin:0;grid-column:1/-1"><label class="form-lbl">Full Name</label>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <input class="form-inp" id="eFirst" value="${s.first_name||''}" placeholder="First name">
+            <input class="form-inp" id="eLast" value="${s.last_name||''}" placeholder="Last name">
+          </div></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Class</label>
+          <select class="form-inp" id="eCls" style="padding:10px 13px">
+            ${allClasses.map(c=>`<option value="${c.id}" ${c.name===s.class_name?'selected':''}>${c.name}</option>`).join('')}
+          </select></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Status</label>
+          <select class="form-inp" id="eSt" style="padding:10px 13px">
+            ${['active','inactive','graduated','transferred'].map(v=>`<option value="${v}" ${v===s.status?'selected':''}>${v}</option>`).join('')}
+          </select></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Phone</label><input class="form-inp" id="ePhone" value="${s.phone||''}"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Guardian Phone</label><input class="form-inp" id="eGPhone" value="${s.guardian_phone||''}"></div>
+      </div>
+    </div>
+    <div class="modal-ft">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-gold" onclick="saveEdit(${s.id})">Save Changes</button>
+    </div>
+  </div>`);
+}
+
+async function saveEdit(id) {
+  const data = {
+    first_name: document.getElementById('eFirst').value,
+    last_name: document.getElementById('eLast').value,
+    class_id: document.getElementById('eCls').value,
+    status: document.getElementById('eSt').value,
+    phone: document.getElementById('ePhone').value,
+    guardian_phone: document.getElementById('eGPhone').value,
+  };
+  try {
+    await _put('/api/students/'+id, data);
+    closeModal(); toast('Student updated successfully', 's'); await load();
+  } catch(e) { toast('Failed to update: ' + e.message, 'e'); }
+}
+
+async function deleteStudent(id, name) {
+  showModal(`<div class="modal-box" style="max-width:380px">
+    <div class="modal-hd"><span class="modal-title">Remove Student</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+    <div class="modal-bd"><p style="font-size:13.5px;color:var(--t1);line-height:1.6">Remove <strong style="color:var(--t0)">${name}</strong> from the system? This action cannot be undone.</p></div>
+    <div class="modal-ft">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn" style="background:var(--reddim);color:var(--redb);border:1px solid var(--red)" onclick="confirmDelete(${id},'${name}')">Remove Student</button>
+    </div>
+  </div>`);
+}
+
+async function confirmDelete(id, name) {
+  try {
+    await _del('/api/students/'+id);
+    closeModal(); toast(name + ' removed', 'e'); UndoBar.show(name+' deleted — undo available in Audit Log for 24h',()=>toast('Undo tracked server-side. Check Audit Log → delete actions.','i'),8000); await load();
+  } catch(e) { toast('Failed to delete: ' + e.message, 'e'); }
+}
+
+// Enrollment handled by full page: /frontend/student-admission.html
+
+load();
+</script>
+</body>
+</html>

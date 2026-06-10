@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>SchoolERP — Teacher Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/frontend/dashboard/css/admin_dashboard.css">
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-wrap">
+    <div class="topbar">
+      <span class="tb-title">Dashboard</span>
+      <span class="tb-date" id="todayDate"></span>
+      <div class="user-pill" id="topbarUser"></div>
+    </div>
+    <div class="main-content">
+      <div class="fu" style="margin-bottom:22px">
+        <div class="pg-title" id="greeting">Good morning 👋</div>
+        <div class="pg-desc" id="greetSub">Loading your classes…</div>
+      </div>
+
+      <div class="stats-grid" id="statsGrid" style="grid-template-columns:repeat(4,1fr)">
+        <div class="stat-card"><div class="stat-lbl">—</div><div class="stat-val">—</div></div>
+<div class="stat-card"><div class="stat-lbl">—</div><div class="stat-val">—</div></div>
+<div class="stat-card"><div class="stat-lbl">—</div><div class="stat-val">—</div></div>
+<div class="stat-card"><div class="stat-lbl">—</div><div class="stat-val">—</div></div>
+      </div>
+
+      <div class="g2">
+        <!-- My Classes -->
+        <div class="panel fu" style="animation-delay:60ms">
+          <div class="panel-head">
+            <div><div class="panel-title">My Classes</div><div class="panel-sub">Assigned classes</div></div>
+            <a href="/frontend/dashboard/teacher-dashboard/teacher_classes.html" class="btn btn-ghost" style="font-size:11px">View All →</a>
+          </div>
+          <div id="myClasses"><div style="padding:20px;text-align:center;color:var(--t3)">Loading…</div></div>
+        </div>
+
+        <!-- My Students -->
+        <div class="panel fu" style="animation-delay:100ms">
+          <div class="panel-head">
+            <div><div class="panel-title">My Students</div><div class="panel-sub" id="studentsSub">Loading…</div></div>
+            <a href="/frontend/dashboard/teacher-dashboard/teacher_students.html" class="btn btn-ghost" style="font-size:11px">View All →</a>
+          </div>
+          <div id="myStudents"><div style="padding:20px;text-align:center;color:var(--t3)">Loading…</div></div>
+        </div>
+      </div>
+
+      <!-- Quick actions -->
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:11px;margin-top:2px">
+        <a href="/frontend/dashboard/teacher-dashboard/teacher_attendance.html" style="background:var(--bg1);border:1px solid var(--b1);border-radius:13px;padding:15px;cursor:pointer;transition:all .3s;text-decoration:none;display:block" onmouseover="this.style.borderColor='var(--goldb)'" onmouseout="this.style.borderColor='var(--b1)'">
+          <div style="font-size:20px;margin-bottom:8px">📅</div>
+          <div style="font-size:13px;font-weight:700;color:var(--t0);margin-bottom:3px">Mark Attendance</div>
+          <div style="font-size:11.5px;color:var(--t2)">Record today's attendance</div>
+        </a>
+        <a href="/frontend/dashboard/teacher-dashboard/teacher_exams.html" style="background:var(--bg1);border:1px solid var(--b1);border-radius:13px;padding:15px;cursor:pointer;transition:all .3s;text-decoration:none;display:block" onmouseover="this.style.borderColor='var(--goldb)'" onmouseout="this.style.borderColor='var(--b1)'">
+          <div style="font-size:20px;margin-bottom:8px">📋</div>
+          <div style="font-size:13px;font-weight:700;color:var(--t0);margin-bottom:3px">Enter Results</div>
+          <div style="font-size:11.5px;color:var(--t2)">Upload exam scores</div>
+        </a>
+        <a href="/frontend/dashboard/teacher-dashboard/teacher_students.html" style="background:var(--bg1);border:1px solid var(--b1);border-radius:13px;padding:15px;cursor:pointer;transition:all .3s;text-decoration:none;display:block" onmouseover="this.style.borderColor='var(--goldb)'" onmouseout="this.style.borderColor='var(--b1)'">
+          <div style="font-size:20px;margin-bottom:8px">🎓</div>
+          <div style="font-size:13px;font-weight:700;color:var(--t0);margin-bottom:3px">My Students</div>
+          <div style="font-size:11.5px;color:var(--t2)">View student profiles</div>
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="toast-ctr" id="toastCtr"></div>
+<script src="/js/utils.js"></script>
+<script>
+if (!authGuard(['teacher','admin'])) {}
+renderSidebar('dashboard');
+document.getElementById('todayDate').textContent = new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+const h = new Date().getHours();
+const user = getUser();
+document.getElementById('greeting').textContent = `${h<12?'Good morning':h<17?'Good afternoon':'Good evening'}, ${user?.first_name||'Teacher'} ${h<12?'☀️':h<17?'🌤️':'🌙'}`;
+
+async function load() {
+  try {
+    const me = await _get('/api/teachers/me');
+    // Use teacher's own classes, not all system classes
+    const [classes, subjects] = await Promise.all([
+      me.id ? _get('/api/teachers/'+me.id+'/classes').catch(()=>[]) : Promise.resolve([]),
+      _get('/api/teachers/me/subjects').catch(()=>[]),
+    ]);
+
+    document.getElementById('greetSub').textContent = `You have ${classes.length} class${classes.length!==1?'es':''} assigned · ${(me.subjects||'').split(',').filter(Boolean).length} subject${(me.subjects||'').split(',').filter(Boolean).length!==1?'s':''}`;
+
+    // Stats
+    const totalStudents = classes.reduce((a,c)=>a+(Number(c.student_count)||0),0);
+    document.getElementById('statsGrid').innerHTML = [
+      {lbl:'My Classes',val:classes.length,ic:'📚',col:'var(--blue)'},
+      {lbl:'Total Students',val:totalStudents,ic:'🎓',col:'var(--green)'},
+      {lbl:'Subjects',val:(me.subjects||'').split(',').filter(Boolean).length||1,ic:'📖',col:'var(--violet)'},
+      {lbl:'School ID',val:me.teacher_id,ic:'🏷',col:'var(--goldb)'},
+    ].map((s,i)=>`<div class="stat-card" style="animation-delay:${i*60}ms"><div class="stat-lbl">${s.lbl}<div class="stat-ic" style="background:${s.col}22;color:${s.col}">${s.ic}</div></div><div class="stat-val" style="font-size:${typeof s.val==='string'&&s.val.length>6?'16px':'26px'}">${s.val}</div></div>`).join('');
+
+    // Classes
+    document.getElementById('myClasses').innerHTML = classes.length ? classes.map(c=>`
+      <div style="display:flex;align-items:center;gap:12px;padding:11px 16px;border-bottom:1px solid var(--b0)">
+        <div style="width:36px;height:36px;border-radius:8px;background:var(--violetdim);display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0">📚</div>
+        <div style="flex:1"><div style="font-size:13px;font-weight:600;color:var(--t0)">${c.name}</div>
+        <div style="font-size:11px;color:var(--t2)">${c.level_name||'—'} · ${c.student_count||0} students</div></div>
+        <a href="/frontend/dashboard/teacher-dashboard/teacher_attendance.html" class="btn btn-ghost" style="font-size:11px">📅</a>
+      </div>`).join('') : '<div style="padding:20px;text-align:center;color:var(--t3)">No classes assigned</div>';
+
+    // Students (first class)
+    if (classes.length) {
+      const stud = await _get(`/api/classes/${classes[0].id}/students`);
+      document.getElementById('studentsSub').textContent = `${stud.length} students in ${classes[0].name}`;
+      document.getElementById('myStudents').innerHTML = stud.slice(0,6).map(s=>`
+        <div style="display:flex;align-items:center;gap:10px;padding:9px 16px;border-bottom:1px solid var(--b0)">
+          ${avEl(s.full_name||s.first_name+' '+s.last_name,'sm')}
+          <div><div style="font-size:12.5px;font-weight:600;color:var(--t0)">${s.full_name||s.first_name+' '+s.last_name}</div>
+          <div style="font-size:11px;color:var(--t2)">${s.student_id}</div></div>
+        </div>`).join('');
+    } else {
+      document.getElementById('myStudents').innerHTML = '<div style="padding:20px;text-align:center;color:var(--t3)">No students found</div>';
+    }
+  } catch(e) { toast('Failed to load: '+e.message,'e'); }
+}
+load();
+</script>
+</body>
+</html>

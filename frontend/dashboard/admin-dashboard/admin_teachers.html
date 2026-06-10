@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>SchoolERP — Teachers</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/frontend/dashboard/css/admin_dashboard.css">
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-wrap">
+    <div class="topbar">
+      <span class="tb-title">Teachers</span>
+      <span class="tb-date" id="todayDate"></span>
+      <div class="user-pill" id="topbarUser"></div>
+    </div>
+    <div class="main-content">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:13px;margin-bottom:20px">
+        <div><div class="pg-title">Teachers</div><div class="pg-desc" id="countDesc">Loading…</div></div>
+        <button class="btn btn-gold" onclick="openAdd()">➕ Add Teacher</button>
+      </div>
+
+      <div class="stats-grid" id="statsGrid" style="grid-template-columns:repeat(4,1fr)">
+        <div class="stat-card"><div class="stat-lbl">—</div><div class="stat-val">—</div></div>
+<div class="stat-card"><div class="stat-lbl">—</div><div class="stat-val">—</div></div>
+<div class="stat-card"><div class="stat-lbl">—</div><div class="stat-val">—</div></div>
+<div class="stat-card"><div class="stat-lbl">—</div><div class="stat-val">—</div></div>
+      </div>
+
+      <div class="panel fu">
+        <div class="panel-head" style="flex-wrap:wrap;gap:10px">
+          <div class="filter-row" style="flex:1;flex-wrap:wrap;gap:8px">
+            <div class="search"><span style="color:var(--t3);font-size:12px">🔍</span><input id="search" placeholder="Search name or subject…" oninput="filterTeachers()"></div>
+            <select class="fsel" id="statusFilter" onchange="filterTeachers()"><option value="">All Status</option><option value="active">Active</option><option value="inactive">Inactive</option><option value="retired">Retired</option></select>
+          </div>
+          <span id="resultCount" style="font-size:12px;color:var(--t2)"></span>
+        </div>
+        <div class="dt-wrap">
+          <table class="dt">
+            <thead><tr><th>Teacher</th><th>Subject(s)</th><th>Qualification</th><th>Phone</th><th>Status</th><th>Hired</th><th></th></tr></thead>
+            <tbody id="tbody"><tr><td colspan="7" style="text-align:center;padding:30px;color:var(--t3)">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="globalModal" class="modal-ov" style="display:none"></div>
+<div class="toast-ctr" id="toastCtr"></div>
+<script src="/js/utils.js"></script>
+<script>
+if (!authGuard(['admin'])) {}
+renderSidebar('teachers');
+document.getElementById('todayDate').textContent = new Date().toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+
+let all = [], filtered = [];
+
+async function load() {
+  try {
+    all = await _get('/api/teachers');
+    document.getElementById('countDesc').textContent = `${all.length} teaching staff members`;
+    // Stats
+    const active = all.filter(t=>t.status==='active').length;
+    const onLeave = all.filter(t=>t.status==='inactive').length;
+    const avgRating = all.length ? (all.reduce((a,t)=>a+(parseFloat(t.rating)||4.0),0)/all.length).toFixed(1) : '—';
+    document.getElementById('statsGrid').innerHTML = [
+      {lbl:'Total Teachers',val:all.length,ic:'🧑‍🏫',col:'var(--blue)'},
+      {lbl:'Active',val:active,ic:'✅',col:'var(--green)'},
+      {lbl:'On Leave',val:onLeave,ic:'🏖',col:'var(--amber)'},
+      {lbl:'Avg Rating',val:avgRating+'★',ic:'⭐',col:'var(--goldb)'},
+    ].map((s,i)=>`<div class="stat-card" style="animation-delay:${i*60}ms"><div class="stat-lbl">${s.lbl}<div class="stat-ic" style="background:${s.col}22;color:${s.col}">${s.ic}</div></div><div class="stat-val">${s.val}</div></div>`).join('');
+    filterTeachers();
+  } catch(e) { toast('Failed to load: ' + e.message, 'e'); }
+}
+
+function filterTeachers() {
+  const s = document.getElementById('search').value.toLowerCase();
+  const st = document.getElementById('statusFilter').value;
+  filtered = all.filter(t =>
+    (!s || (t.first_name+' '+t.last_name).toLowerCase().includes(s) || (t.subjects||'').toLowerCase().includes(s) || (t.specialization||'').toLowerCase().includes(s)) &&
+    (!st || t.status === st)
+  );
+  document.getElementById('resultCount').textContent = `${filtered.length} result${filtered.length!==1?'s':''}`;
+  document.getElementById('tbody').innerHTML = filtered.length ? filtered.map(t=>`
+    <tr>
+      <td><div style="display:flex;align-items:center;gap:10px">${avEl(t.first_name+' '+t.last_name)}
+        <div><div style="font-weight:600;color:var(--t0);font-size:13px">${t.first_name} ${t.last_name}</div>
+        <div style="font-size:11px;color:var(--t2)">${t.teacher_id}</div></div></div></td>
+      <td><span class="badge bg-v">${t.subjects||t.specialization||'—'}</span></td>
+      <td style="font-size:12px;color:var(--t1)">${t.qualification||'—'}</td>
+      <td style="font-size:12px">${t.phone||'—'}</td>
+      <td><span class="badge ${t.status==='active'?'bg-g':t.status==='retired'?'bg-b':'bg-a'}">${t.status||'active'}</span></td>
+      <td style="font-size:12px;color:var(--t2)">${fmtDate(t.hire_date)}</td>
+      <td><div style="display:flex;gap:4px">
+        <a class="btn-ic" href="/frontend/dashboard/admin-dashboard/teacher_profile.html?id=${t.id}" title="View Profile">👁</a>
+        <button class="btn-ic" onclick='editTeacher(${JSON.stringify(t).replace(/'/g,"&#39;")})' title="Edit">✏️</button>
+        <button class="btn-ic" onclick="delTeacher(${t.id},'${t.first_name} ${t.last_name}')" title="Delete" style="color:var(--redb)">🗑</button>
+      </div></td>
+    </tr>`).join('') :
+    '<tr><td colspan="7" style="text-align:center;padding:40px;color:var(--t3)">📭 No teachers found</td></tr>';
+}
+
+function viewTeacher(t) {
+  showModal(`<div class="modal-box">
+    <div class="modal-hd"><span class="modal-title">Teacher Profile</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+    <div class="modal-bd">
+      <div style="display:flex;align-items:center;gap:14px;margin-bottom:18px;padding-bottom:16px;border-bottom:1px solid var(--b1)">
+        <div class="av av-md" style="background:${avBg(t.first_name+' '+t.last_name)};color:#09080A;width:44px;height:44px;font-size:15px">${avInitials(t.first_name+' '+t.last_name)}</div>
+        <div><div style="font-family:var(--ff-d);font-size:18px;font-weight:700;color:var(--t0)">${t.first_name} ${t.last_name}</div>
+        <div style="display:flex;gap:6px;margin-top:5px"><span class="badge bg-v">${t.subjects||t.specialization||'—'}</span><span class="badge ${t.status==='active'?'bg-g':'bg-a'}">${t.status||'active'}</span></div></div>
+      </div>
+      ${[['ID',t.teacher_id],['Specialization',t.specialization||'—'],['Subjects',t.subjects||'—'],['Qualification',t.qualification||'—'],['Email',t.email||'—'],['Phone',t.phone||'—'],['Hired',fmtDate(t.hire_date)]].map(([k,v])=>
+        `<div style="display:flex;gap:8px;padding:9px 0;border-bottom:1px solid var(--b0)"><div style="font-size:10.5px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.05em;width:120px;flex-shrink:0;padding-top:1px">${k}</div><div style="font-size:13px;color:var(--t0)">${v}</div></div>`).join('')}
+    </div>
+    <div class="modal-ft"><button class="btn btn-gold" onclick="closeModal()">Close</button></div>
+  </div>`);
+}
+
+function editTeacher(t) {
+  showModal(`<div class="modal-box">
+    <div class="modal-hd"><span class="modal-title">Edit Teacher</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+    <div class="modal-bd">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:13px">
+        <div class="form-grp" style="margin:0"><label class="form-lbl">First Name</label><input class="form-inp" id="eFirst" value="${t.first_name||''}"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Last Name</label><input class="form-inp" id="eLast" value="${t.last_name||''}"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Email</label><input class="form-inp" id="eEmail" type="email" value="${t.email||''}"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Phone</label><input class="form-inp" id="ePhone" value="${t.phone||''}"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Qualification</label><input class="form-inp" id="eQual" value="${t.qualification||''}"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Specialization</label><input class="form-inp" id="eSpec" value="${t.specialization||''}"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Status</label>
+          <select class="form-inp" id="eSt" style="padding:10px 13px">
+            ${['active','inactive','retired'].map(v=>`<option value="${v}" ${v===t.status?'selected':''}>${v}</option>`).join('')}
+          </select></div>
+      </div>
+    </div>
+    <div class="modal-ft">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-gold" onclick="saveEdit(${t.id})">Save Changes</button>
+    </div>
+  </div>`);
+}
+
+async function saveEdit(id) {
+  const data = {first_name:document.getElementById('eFirst').value,last_name:document.getElementById('eLast').value,email:document.getElementById('eEmail').value||null,phone:document.getElementById('ePhone').value||null,qualification:document.getElementById('eQual').value||null,specialization:document.getElementById('eSpec').value||null,status:document.getElementById('eSt').value};
+  try { await _put('/api/teachers/'+id,data); closeModal(); toast('Teacher updated','s'); await load(); }
+  catch(e) { toast('Failed: '+e.message,'e'); }
+}
+
+async function delTeacher(id, name) {
+  if (!confirm(`Remove ${name}?`)) return;
+  try { await _del('/api/teachers/'+id); toast(name+' removed','e'); await load(); }
+  catch(e) { toast('Failed: '+e.message,'e'); }
+}
+
+function openAdd() {
+  showModal(`<div class="modal-box">
+    <div class="modal-hd"><span class="modal-title">Add Teacher</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+    <div class="modal-bd">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:13px">
+        <div class="form-grp" style="margin:0"><label class="form-lbl">First Name</label><input class="form-inp" id="nFirst" placeholder="e.g. Kwame"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Last Name</label><input class="form-inp" id="nLast" placeholder="e.g. Asante"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Email</label><input class="form-inp" id="nEmail" type="email" placeholder="teacher@school.edu.gh"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Phone</label><input class="form-inp" id="nPhone" placeholder="+233 24 000 0000"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Qualification</label><input class="form-inp" id="nQual" placeholder="e.g. B.Ed Mathematics"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Specialization</label><input class="form-inp" id="nSpec" placeholder="e.g. Mathematics"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Hire Date</label><input class="form-inp" id="nHire" type="date"></div>
+      </div>
+    </div>
+    <div class="modal-ft">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-gold" onclick="submitAdd()">Add Teacher</button>
+    </div>
+  </div>`);
+}
+
+async function submitAdd() {
+  const data = {first_name:document.getElementById('nFirst').value.trim(),last_name:document.getElementById('nLast').value.trim(),email:document.getElementById('nEmail').value.trim()||null,phone:document.getElementById('nPhone').value.trim()||null,qualification:document.getElementById('nQual').value.trim()||null,specialization:document.getElementById('nSpec').value.trim()||null,hire_date:document.getElementById('nHire').value||null};
+  if (!data.first_name||!data.last_name) { toast('Name is required','e'); return; }
+  try { const r=await _post('/api/teachers',data); closeModal(); toast(`${data.first_name} ${data.last_name} added — ${r.teacher_id}`,'s'); await load(); }
+  catch(e) { toast('Failed: '+e.message,'e'); }
+}
+
+load();
+</script>
+</body>
+</html>

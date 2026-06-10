@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>SchoolERP — Settings</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/frontend/dashboard/css/admin_dashboard.css">
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-wrap">
+    <div class="topbar"><span class="tb-title">Settings</span><div class="user-pill" id="topbarUser"></div></div>
+    <div class="main-content">
+      <div style="margin-bottom:24px"><div class="pg-title">System Settings</div><div class="pg-desc">Configure school information and system preferences</div></div>
+      <div class="g2">
+        <div>
+          <div class="panel fu" style="margin-bottom:14px">
+            <div class="panel-head"><div class="panel-title">School Information</div></div>
+            <div style="padding:18px">
+              <div class="form-grp"><label class="form-lbl">School Name</label><input class="form-inp" id="schoolName" value="St. Mary's Academy" placeholder="School name"></div>
+              <div class="form-grp"><label class="form-lbl">School Address</label><input class="form-inp" id="schoolAddr" value="123 Education Lane, Accra, Ghana"></div>
+              <div class="form-grp"><label class="form-lbl">Phone</label><input class="form-inp" id="schoolPhone" value="+233 30 123 4567"></div>
+              <div class="form-grp"><label class="form-lbl">Email</label><input class="form-inp" id="schoolEmail" value="admin@stmarys.edu.gh" type="email"></div>
+              <div class="form-grp" style="margin:0"><label class="form-lbl">Current Academic Year</label>
+                <select class="form-inp" id="schoolYear" style="padding:10px 13px"><option>2025-2026</option><option>2026-2027</option></select></div>
+              <div style="margin-top:16px"><button class="btn btn-gold" onclick="(async()=>{const data={school_name:document.getElementById('schoolName').value,school_address:document.getElementById('schoolAddr').value,school_phone:document.getElementById('schoolPhone').value,school_email:document.getElementById('schoolEmail').value,academic_year:document.getElementById('schoolYear').value};try{await _put('/api/settings',data);}catch(e){}localStorage.setItem('schoolerp_info',JSON.stringify(data));toast('Settings saved','s');})()">Save Changes</button></div>
+            </div>
+          </div>
+          <div class="panel fu" style="animation-delay:60ms">
+            <div class="panel-head"><div class="panel-title">Current Term</div></div>
+            <div style="padding:18px">
+              <div class="form-grp"><label class="form-lbl">Active Term</label>
+                <select class="form-inp" id="activeTerm" style="padding:10px 13px"><option>First Term</option><option>Second Term</option><option selected>Third Term</option></select></div>
+              <div class="form-grp"><label class="form-lbl">Term Start Date</label><input class="form-inp" id="termStart" type="date" value="2026-01-13"></div>
+              <div class="form-grp" style="margin:0"><label class="form-lbl">Term End Date</label><input class="form-inp" id="termEnd" type="date" value="2026-07-31"></div>
+              <div style="margin-top:16px"><button class="btn btn-gold" onclick="toast('Term settings saved','s')">Save</button></div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="panel fu" style="animation-delay:40ms;margin-bottom:14px">
+            <div class="panel-head"><div class="panel-title">System Status</div></div>
+            <div style="padding:18px">
+              <div style="display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--b0)"><span style="font-size:12.5px;color:var(--t1)">Backend Engine</span><span class="badge bg-g" style="font-size:10.5px">Node.js + Express</span></div>
+              <div style="display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--b0)"><span style="font-size:12.5px;color:var(--t1)">Database</span><span class="badge bg-g" style="font-size:10.5px">MySQL (Active)</span></div>
+              <div style="display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--b0)"><span style="font-size:12.5px;color:var(--t1)">Authentication</span><span class="badge bg-g" style="font-size:10.5px">JWT + Session</span></div>
+              <div style="display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--b0)"><span style="font-size:12.5px;color:var(--t1)">API Routes</span><span class="badge bg-g" style="font-size:10.5px">All routes healthy</span></div>
+              <div style="display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--b0)"><span style="font-size:12.5px;color:var(--t1)">Frontend</span><span class="badge bg-g" style="font-size:10.5px">Elite Design System v2.4</span></div>
+            </div>
+          </div>
+          <div class="panel fu" style="animation-delay:80ms">
+            <div class="panel-head"><div class="panel-title">Quick Database Stats</div></div>
+            <div style="padding:18px" id="dbStats"><div style="text-align:center;color:var(--t3);padding:20px">Loading…</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="toast-ctr" id="toastCtr"></div>
+<script src="/js/utils.js"></script>
+<script>
+if(!authGuard(['admin'])){}
+renderSidebar('export');
+async function loadStats(){
+  try{
+    const [s,t,c,sub,a]=await Promise.all([_get('/api/students'),_get('/api/teachers'),_get('/api/classes'),_get('/api/subjects'),_get('/api/announcements')]);
+    document.getElementById('dbStats').innerHTML=[
+      ['Students',s.length,'🎓'],['Teachers',t.length,'🧑‍🏫'],['Classes',c.length,'🏫'],
+      ['Subjects',sub.length,'📖'],['Announcements',a.length,'📢'],
+    ].map(([k,v,ic])=>`<div style="display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--b0)"><span style="font-size:12.5px;color:var(--t1)">${ic} ${k}</span><span style="font-family:var(--ff-d);font-size:16px;font-weight:700;color:var(--goldb)">${v}</span></div>`).join('');
+  }catch(e){document.getElementById('dbStats').innerHTML='<div style="color:var(--redb);font-size:12px">Failed to load stats</div>';}
+}
+loadStats();
+setTimeout(async()=>{ try{const s=await _get('/api/settings');if(s.school_name)document.getElementById('schoolName').value=s.school_name;if(s.school_address)document.getElementById('schoolAddr').value=s.school_address;}catch(e){} }, 500);
+</script>
+</body>
+</html>

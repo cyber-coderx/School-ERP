@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>SchoolERP — Discounts</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/frontend/dashboard/css/admin_dashboard.css">
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-wrap">
+    <div class="topbar"><span class="tb-title">Fee Discounts</span><div class="user-pill" id="topbarUser"></div></div>
+    <div class="main-content">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:13px;margin-bottom:22px">
+        <div><div class="pg-title">Fee Discounts & Scholarships</div><div class="pg-desc">View and manage student fee concessions</div></div>
+        <a href="/frontend/dashboard/admin-dashboard/admin_discounts.html" class="btn btn-gold" style="text-decoration:none">Manage Discounts →</a>
+      </div>
+      <div class="panel fu"><div class="panel-head"><div class="panel-title">Search Student Discounts</div></div>
+        <div style="padding:16px">
+          <div style="display:flex;gap:10px;margin-bottom:14px">
+            <select class="fsel" id="stuSel" style="flex:1;padding:9px 12px"><option value="">Select student…</option></select>
+            <button class="btn btn-gold" onclick="loadDiscounts()">Load</button>
+          </div>
+          <div id="discResult"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="toast-ctr" id="toastCtr"></div>
+<script src="/js/utils.js"></script>
+<script>
+if(!authGuard(['finance','admin'])){}
+renderSidebar('discounts');
+(async()=>{
+  const students=await _get('/api/students');
+  const sel=document.getElementById('stuSel');
+  students.forEach(s=>{const o=document.createElement('option');o.value=s.id;o.textContent=s.first_name+' '+s.last_name+' ('+s.student_id+')';sel.appendChild(o);});
+})();
+async function loadDiscounts(){
+  const sid=document.getElementById('stuSel').value;
+  if(!sid){toast('Select a student','e');return;}
+  try{
+    const discs=await _get('/api/discounts/student/'+sid);
+    document.getElementById('discResult').innerHTML=discs.length
+      ?`<table class="dt" style="width:100%"><thead><tr><th>Type</th><th>Scope</th><th>Discount</th><th>Term</th></tr></thead><tbody>${discs.map(d=>`<tr><td>${d.discount_type}</td><td>${d.scope}</td><td>${d.discount_percent?d.discount_percent+'%':'GHS '+d.fixed_amount}</td><td>${d.term} ${d.academic_year}</td></tr>`).join('')}</tbody></table>`
+      :'<div style="text-align:center;padding:20px;color:var(--t3)">No discounts for this student</div>';
+  }catch(e){toast('Failed','e');}
+}
+</script>
+</body>
+</html>

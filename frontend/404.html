@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>SchoolERP — Page Not Found</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0;}
+    body{font-family:'DM Sans',-apple-system,sans-serif;background:#09080A;color:#F0EBE3;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;}
+    .wrap{text-align:center;max-width:480px;}
+    .code{font-family:'Fraunces',Georgia,serif;font-size:120px;font-weight:700;color:#C8922A;line-height:1;margin-bottom:12px;opacity:.9;}
+    h1{font-family:'Fraunces',Georgia,serif;font-size:28px;font-weight:700;color:#F0EBE3;margin-bottom:10px;}
+    p{font-size:14px;color:#7A7268;line-height:1.65;margin-bottom:28px;}
+    .links{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;}
+    .btn{padding:10px 22px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;text-decoration:none;transition:all .18s;font-family:'DM Sans',sans-serif;}
+    .btn-gold{background:linear-gradient(135deg,#C8922A,#E8A83C);color:#09080A;border:none;}
+    .btn-ghost{background:transparent;color:#BDB5A8;border:1px solid #302C36;}
+    .btn-ghost:hover{background:#18161A;color:#F0EBE3;}
+    @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+    .emoji{font-size:64px;margin-bottom:20px;display:block;animation:float 3s ease-in-out infinite;}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <span class="emoji">🔍</span>
+  <div class="code">404</div>
+  <h1>Page not found</h1>
+  <p>The page you're looking for doesn't exist or has been moved.<br>Check the URL or navigate back to a known page.</p>
+  <div class="links">
+    <a href="/frontend/dashboard/admin-dashboard/admin_dashboard.html" class="btn btn-gold">Admin Dashboard →</a>
+    <a href="javascript:history.back()" class="btn btn-ghost">← Go Back</a>
+    <a href="/" class="btn btn-ghost">Login</a>
+  </div>
+</div>
+<script>
+// Auto-detect role and redirect to correct dashboard
+const user = JSON.parse(localStorage.getItem('user') || 'null');
+if (user) {
+  const links = document.querySelectorAll('.links a');
+  const roleMap = {
+    teacher: '/frontend/dashboard/teacher-dashboard/teacher_dashboard.html',
+    finance: '/frontend/dashboard/finance-dashboard/finance_dashboard.html',
+    admin: '/frontend/dashboard/admin-dashboard/admin_dashboard.html',
+  };
+  if (user.role !== 'admin') {
+    links[0].href = roleMap[user.role] || '/';
+    links[0].textContent = (user.role.charAt(0).toUpperCase()+user.role.slice(1)) + ' Dashboard →';
+  }
+}
+</script>
+</body>
+</html>

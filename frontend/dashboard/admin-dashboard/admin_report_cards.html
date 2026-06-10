@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>SchoolERP — Report Cards</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/frontend/dashboard/css/admin_dashboard.css">
+  <style>
+    /* Report card print styles */
+    .report-card{background:#fff;color:#1a1a2e;border:2px solid #c8922a;border-radius:8px;padding:28px;max-width:700px;margin:0 auto 24px;font-family:'DM Sans',sans-serif;}
+    .rc-header{display:flex;align-items:center;gap:14px;border-bottom:2px solid #c8922a;padding-bottom:14px;margin-bottom:18px;}
+    .rc-logo{width:46px;height:46px;background:linear-gradient(135deg,#c8922a,#e8a83c);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+    .rc-school-name{font-family:'Fraunces',Georgia,serif;font-size:18px;font-weight:700;color:#0d0d1a;}
+    .rc-title{text-align:center;font-family:'Fraunces',Georgia,serif;font-size:14px;font-weight:700;color:#c8922a;margin-bottom:16px;text-transform:uppercase;letter-spacing:.08em;}
+    .rc-student{background:#f8f6f0;border-radius:7px;padding:13px 16px;margin-bottom:18px;display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+    .rc-table{width:100%;border-collapse:collapse;margin-bottom:16px;}
+    .rc-table th{background:#0d0d1a;color:#fff;font-size:11px;text-transform:uppercase;letter-spacing:.05em;padding:8px 10px;text-align:left;}
+    .rc-table td{padding:7px 10px;border-bottom:1px solid #e8e4d8;font-size:13px;}
+    .rc-table tr:nth-child(even) td{background:#faf8f3;}
+    .rc-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px;}
+    .rc-sum-box{background:#f8f6f0;border-radius:6px;padding:10px 12px;text-align:center;}
+    .rc-sum-val{font-family:'Fraunces',Georgia,serif;font-size:18px;font-weight:700;color:#0d0d1a;}
+    .rc-sum-lbl{font-size:10px;color:#888;text-transform:uppercase;letter-spacing:.05em;margin-top:3px;}
+    .rc-remarks{background:#fdf8ee;border-left:3px solid #c8922a;padding:10px 14px;margin-bottom:14px;border-radius:0 6px 6px 0;}
+    .rc-footer{display:flex;justify-content:space-between;margin-top:24px;padding-top:14px;border-top:1px solid #d4cdb8;}
+    .sig-line{width:120px;border-top:1px solid #1a1a2e;text-align:center;padding-top:4px;font-size:10px;color:#888;}
+    .remark-inp{border:1px solid #d4cdb8;border-radius:5px;padding:6px 9px;font-size:12px;width:100%;margin-top:4px;font-family:'DM Sans',sans-serif;background:#fff;}
+    .position-badge{background:linear-gradient(135deg,#c8922a,#e8a83c);color:#fff;border-radius:50%;width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;font-family:'Fraunces',Georgia,serif;font-size:14px;font-weight:700;}
+    @media print{
+      .sidebar,.topbar,.main-content>*:not(#printArea),.btn{display:none!important;}
+      #printArea{display:block!important;}
+      .report-card{page-break-after:always;break-after:page;border-color:#ccc;}
+    }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-wrap">
+    <div class="topbar">
+      <span class="tb-title">Report Cards</span>
+      <button class="tb-btn" onclick="window.print()" title="Print" id="printBtn" style="display:none">🖨</button>
+      <div class="user-pill" id="topbarUser"></div>
+    </div>
+    <div class="main-content">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:13px;margin-bottom:22px">
+        <div><div class="pg-title">Report Cards</div><div class="pg-desc">Generate printable academic report cards with class positions</div></div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-ghost" onclick="calculatePositions()" id="calcBtn" style="display:none">📊 Calculate Positions</button>
+          <button class="btn btn-ghost" onclick="previewPDF()" id="previewBtn" style="display:none">👁 PDF Preview</button>
+          <button class="btn btn-gold" onclick="window.print()" id="printBtn2" style="display:none">🖨 Print All</button>
+        </div>
+      </div>
+
+      <!-- Controls -->
+      <div class="panel fu" style="margin-bottom:18px">
+        <div class="panel-head"><div class="panel-title">Report Card Settings</div></div>
+        <div style="padding:18px;display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:12px;align-items:end">
+          <div><label class="form-lbl" style="font-size:10px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;display:block">Exam</label>
+            <select class="form-inp fsel" id="examSel" style="padding:10px 13px;width:100%"><option value="">Select exam…</option></select></div>
+          <div><label class="form-lbl" style="font-size:10px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;display:block">Class</label>
+            <select class="form-inp fsel" id="classSel" style="padding:10px 13px;width:100%"><option value="">All classes</option></select></div>
+          <div><label class="form-lbl" style="font-size:10px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;display:block">Student</label>
+            <select class="form-inp fsel" id="studentSel" style="padding:10px 13px;width:100%"><option value="">All students</option></select></div>
+          <button class="btn btn-gold" onclick="generateCards()">Generate →</button>
+        </div>
+      </div>
+
+      <!-- Student grid preview -->
+      <div id="studentGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:11px">
+        <div style="color:var(--t3);font-size:13px;padding:20px;grid-column:1/-1;text-align:center">
+          <div style="font-size:36px;margin-bottom:12px">📋</div>
+          Select an exam and click Generate to create report cards.
+        </div>
+      </div>
+
+      <!-- Print area -->
+      <div id="printArea" style="display:none"></div>
+    </div>
+  </div>
+</div>
+<div id="globalModal" class="modal-ov" style="display:none"></div>
+<div class="toast-ctr" id="toastCtr"></div>
+<script src="/js/utils.js"></script>
+<script>
+if(!authGuard(['admin'])){}
+renderSidebar('report_cards');
+
+let exams=[],classes=[],students=[],results=[],positions={},remarks={};
+const gc={A:'#059669',B:'#2563eb',C:'#7c3aed',D:'#d97706',E:'#d97706',F:'#dc2626'};
+const gb={A:'bg-g',B:'bg-b',C:'bg-v',D:'bg-a',E:'bg-a',F:'bg-r'};
+
+async function init(){
+  [exams,classes,students]=await Promise.all([_get('/api/results/exams'),_get('/api/classes'),_get('/api/students')]);
+  const es=document.getElementById('examSel'),cs=document.getElementById('classSel'),ss=document.getElementById('studentSel');
+  exams.forEach(e=>{const o=document.createElement('option');o.value=e.id;o.textContent=e.name+' · '+e.term+' '+e.academic_year;es.appendChild(o);});
+  classes.forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=c.name+' ('+c.level_name+')';cs.appendChild(o);});
+  students.forEach(s=>{const o=document.createElement('option');o.value=s.id;o.textContent=s.first_name+' '+s.last_name+' — '+s.student_id;ss.appendChild(o);});
+  // Preview grid
+  document.getElementById('studentGrid').innerHTML=students.slice(0,12).map(s=>`
+    <div style="background:var(--bg1);border:1px solid var(--b1);border-radius:13px;padding:14px;cursor:pointer;transition:all .2s" 
+         onmouseover="this.style.borderColor='var(--goldb)'" onmouseout="this.style.borderColor='var(--b1)'"
+         onclick="quickCard(${s.id})">
+      <div style="display:flex;align-items:center;gap:9px;margin-bottom:7px">
+        ${avEl(s.first_name+' '+s.last_name,'sm')}
+        <div><div style="font-size:12.5px;font-weight:600;color:var(--t0)">${s.first_name} ${s.last_name}</div>
+        <div style="font-size:10.5px;color:var(--t2)">${s.class_name||'—'}</div></div>
+      </div>
+      <div style="font-size:11px;color:var(--goldb);font-weight:600">→ Generate Card</div>
+    </div>`).join('');
+}
+
+async function calculatePositions(){
+  const eid=document.getElementById('examSel').value;
+  if(!eid){toast('Select an exam first','e');return;}
+  try{
+    const r=await _post('/api/results/calculate-positions/'+eid,{});
+    toast(`Positions calculated — ${r.count} records`,'s');
+  }catch(e){toast('Failed: '+e.message,'e');}
+}
+
+async function quickCard(sid){
+  const eid=document.getElementById('examSel').value;
+  if(!eid){toast('Select an exam first','e');return;}
+  await generateCards(sid);
+}
+
+async function generateCards(filterSid){
+  const eid=document.getElementById('examSel').value;
+  if(!eid){toast('Select an exam first','e');return;}
+  const exam=exams.find(e=>String(e.id)===String(eid));
+  const classId=document.getElementById('classSel').value;
+  const studentId=filterSid||document.getElementById('studentSel').value;
+  toast('Generating report cards…','i');
+  try{
+    results=await _get(`/api/results/exam/${eid}`);
+    let targetStudents=students;
+    if(classId)targetStudents=targetStudents.filter(s=>String(s.class_id)===String(classId));
+    if(studentId)targetStudents=targetStudents.filter(s=>String(s.id)===String(studentId));
+    
+    // Load positions
+    const [posData]=await Promise.all([
+      _get('/api/results/calculate-positions/'+eid).catch(()=>({}))
+    ]);
+    
+    // Compute positions from results
+    const avgByStudent={};
+    const studsByClass={};
+    results.forEach(r=>{
+      if(!avgByStudent[r.student_id])avgByStudent[r.student_id]={sum:0,count:0,class_id:0};
+      avgByStudent[r.student_id].sum+=Number(r.score);
+      avgByStudent[r.student_id].count++;
+      const s=students.find(st=>String(st.id)===String(r.student_id));
+      if(s){avgByStudent[r.student_id].class_id=s.class_id;if(!studsByClass[s.class_id])studsByClass[s.class_id]=[];if(!studsByClass[s.class_id].includes(r.student_id))studsByClass[s.class_id].push(r.student_id);}
+    });
+    Object.keys(avgByStudent).forEach(sid=>{avgByStudent[sid].avg=avgByStudent[sid].sum/avgByStudent[sid].count;});
+    const posMap={};
+    Object.entries(studsByClass).forEach(([classId,sids])=>{
+      const ranked=sids.map(sid=>({sid,avg:avgByStudent[sid]?.avg||0})).sort((a,b)=>b.avg-a.avg);
+      let pos=1;ranked.forEach((r,i)=>{if(i>0&&r.avg<ranked[i-1].avg)pos=i+1;posMap[r.sid]={position:pos,total:sids.length,avg:r.avg};});
+    });
+    
+    const cards=targetStudents.map(student=>{
+      const studentResults=results.filter(r=>String(r.student_id)===String(student.id));
+      if(!studentResults.length&&!filterSid)return null;
+      const pos=posMap[String(student.id)]||null;
+      return buildCard(student,exam,studentResults,pos);
+    }).filter(Boolean);
+    if(!cards.length){toast('No results found','e');return;}
+    document.getElementById('printArea').innerHTML=cards.join('');
+    document.getElementById('printArea').style.display='block';
+    document.getElementById('studentGrid').style.display='none';
+    document.getElementById('printBtn').style.display='inline-flex';
+    document.getElementById('printBtn2').style.display='inline-flex';
+    document.getElementById('calcBtn').style.display='inline-flex';
+    document.getElementById('printArea').scrollIntoView({behavior:'smooth'});
+    toast(`${cards.length} report card${cards.length!==1?'s':''} generated · Scroll down to see them`,'s');
+  }catch(e){toast('Failed: '+e.message,'e');}
+}
+
+function gradeRemark(avg){
+  if(avg>=80)return'Excellent performance. Keep up the outstanding work!';
+  if(avg>=70)return'Very good performance. Strive to maintain this standard.';
+  if(avg>=60)return'Good performance. With more effort you can achieve even more.';
+  if(avg>=50)return'Satisfactory performance. Please work harder next term.';
+  return'Below average. Significant improvement needed. See class teacher.';
+}
+
+function buildCard(student,exam,res,pos){
+  const avg=res.length?Math.round(res.reduce((a,r)=>a+Number(r.score),0)/res.length):0;
+  const cls=classes.find(c=>String(c.id)===String(student.class_id));
+  const posLabel=pos?`${pos.position}${['st','nd','rd'][pos.position-1]||'th'} of ${pos.total}`:''
+  return`<div class="report-card">
+    <div class="rc-header">
+      <div class="rc-logo">🎓</div>
+      <div style="flex:1">
+        <div class="rc-school-name">SchoolERP Academy</div>
+        <div style="font-size:10.5px;color:#6b6b8a;text-transform:uppercase;letter-spacing:.06em">Excellence in Education · Accra, Ghana</div>
+      </div>
+      <div style="text-align:right;font-size:11px;color:#888">
+        <div style="font-weight:700;color:#0d0d1a">${exam.academic_year}</div>
+        <div>${exam.term}</div>
+      </div>
+    </div>
+    <div class="rc-title">Student Academic Report Card</div>
+    <div class="rc-student">
+      ${[['Student Name',student.first_name+' '+student.last_name],['Student ID',student.student_id],['Class',student.class_name||cls?.name||'—'],['Level',student.level_name||cls?.level_name||'—'],['Gender',student.gender?student.gender.charAt(0).toUpperCase()+student.gender.slice(1):'—'],['Exam Period',exam.name]].map(([k,v])=>`<div><div style="font-size:9px;color:#888;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:2px">${k}</div><div style="font-size:13px;color:#0d0d1a;font-weight:600">${v}</div></div>`).join('')}
+    </div>
+    ${res.length?`<table class="rc-table">
+      <thead><tr><th>Subject</th><th>Class Score (40)</th><th>Exam Score (60)</th><th>Total (100)</th><th>Grade</th><th>Remark</th></tr></thead>
+      <tbody>${res.map(r=>{const g=r.grade||'F';return`<tr>
+        <td>${r.subject_name||'—'}</td>
+        <td style="text-align:center">—</td>
+        <td style="text-align:center">—</td>
+        <td style="text-align:center;font-weight:700;color:${Number(r.score)>=50?'#059669':'#dc2626'}">${r.score}</td>
+        <td style="text-align:center;font-weight:700;color:${gc[g]||'#dc2626'}">${g}</td>
+        <td style="font-size:11.5px;color:#666">${Number(r.score)>=80?'Excellent':Number(r.score)>=70?'Very Good':Number(r.score)>=60?'Good':Number(r.score)>=50?'Pass':'Fail'}</td>
+      </tr>`;}).join('')}</tbody>
+    </table>`:'<div style="background:#fdf8ee;border-radius:6px;padding:14px;text-align:center;color:#888;font-size:13px;margin-bottom:16px">No results recorded for this exam period.</div>'}
+    <div class="rc-summary">
+      <div class="rc-sum-box"><div class="rc-sum-val">${res.length}</div><div class="rc-sum-lbl">Subjects</div></div>
+      <div class="rc-sum-box"><div class="rc-sum-val" style="color:${avg>=70?'#059669':avg>=50?'#d97706':'#dc2626'}">${avg}%</div><div class="rc-sum-lbl">Average</div></div>
+      <div class="rc-sum-box">${pos?`<div class="position-badge">${pos.position}</div><div class="rc-sum-lbl" style="margin-top:4px">of ${pos.total} students</div>`:`<div class="rc-sum-val">—</div><div class="rc-sum-lbl">Position</div>`}</div>
+    </div>
+    <div class="rc-remarks">
+      <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#c8922a;margin-bottom:4px">Class Teacher's Remarks</div>
+      <div style="font-size:12.5px;color:#444;line-height:1.55">${gradeRemark(avg)}</div>
+    </div>
+    <div class="rc-footer">
+      <div class="sig-line">Class Teacher</div>
+      <div style="text-align:center"><div style="font-size:10px;color:#888;margin-bottom:6px">Generated: ${new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})}</div></div>
+      <div class="sig-line">Headmaster / Principal</div>
+    </div>
+  </div>`;
+}
+
+
+// PDF Preview modal (Section 11 — preview before download)
+let _previewStudentId = null, _previewExamId = null;
+
+function previewPDF() {
+  const eid = document.getElementById('examSel').value;
+  const sid = document.getElementById('studentSel').value;
+  if (!eid) { toast('Select an exam first', 'e'); return; }
+  if (!sid) { toast('Select a specific student for PDF preview', 'e'); return; }
+  _previewStudentId = sid; _previewExamId = eid;
+  showModal(`<div class="modal-box" style="max-width:680px">
+    <div class="modal-hd">
+      <span class="modal-title">📄 Report Card PDF Preview</span>
+      <button class="btn-ic" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-bd" style="padding:0">
+      <iframe id="pdfPreviewFrame" src="/api/pdf/report-card/${sid}/${eid}" 
+        style="width:100%;height:500px;border:none;border-radius:0 0 8px 8px"
+        onerror="document.getElementById('pdfPreviewFrame').outerHTML='<div style=\'padding:30px;text-align:center;color:var(--redb)\'>PDF preview failed — check server logs</div>'">
+      </iframe>
+    </div>
+    <div class="modal-ft">
+      <a href="/api/pdf/report-card/${sid}/${eid}" download class="btn btn-ghost">⬇ Download PDF</a>
+      <button class="btn btn-ghost" onclick="window.print()">🖨 Print HTML</button>
+      <button class="btn btn-gold" onclick="closeModal()">Close</button>
+    </div>
+  </div>\`);
+}
+
+init();
+</script>
+</body>
+</html>

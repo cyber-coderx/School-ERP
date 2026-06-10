@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>SchoolERP — Student Portal</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+    :root{--bg0:#09080A;--bg1:#110F13;--bg2:#18161A;--bg3:#201D23;--b1:#242028;--b2:#302C36;--gold:#C8922A;--goldb:#E8A83C;--golddim:rgba(200,146,42,.14);--goldglow:rgba(200,146,42,.22);--green:#2DBD8A;--greenb:#44D4A0;--red:#E84545;--redb:#FF6B6B;--reddim:rgba(232,69,69,.12);--t0:#F0EBE3;--t1:#BDB5A8;--t2:#7A7268;--t3:#4A4540;--ff-d:'Fraunces',Georgia,serif;--ff-b:'DM Sans',-apple-system,sans-serif;}
+    body{font-family:var(--ff-b);background:var(--bg0);color:var(--t0);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;-webkit-font-smoothing:antialiased;}
+    body::before{content:'';position:fixed;width:600px;height:600px;background:radial-gradient(circle,rgba(45,189,138,.06),transparent 65%);top:-200px;right:-100px;pointer-events:none;}
+    @keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .wrap{display:grid;grid-template-columns:1fr 1fr;width:100%;max-width:860px;min-height:520px;background:var(--bg1);border:1px solid var(--b1);border-radius:20px;box-shadow:0 24px 80px rgba(0,0,0,.6);overflow:hidden;animation:fadeUp .4s ease-out;}
+    .left{padding:48px 44px;display:flex;flex-direction:column;justify-content:center;border-right:1px solid rgba(255,255,255,.04);}
+    .right{padding:48px 40px;background:linear-gradient(145deg,var(--bg2),var(--bg3));display:flex;flex-direction:column;justify-content:center;position:relative;overflow:hidden;}
+    .right::before{content:'';position:absolute;width:280px;height:280px;background:radial-gradient(circle,rgba(45,189,138,.1),transparent 70%);top:50%;left:50%;transform:translate(-50%,-50%);}
+    .brand{display:flex;align-items:center;gap:11px;margin-bottom:36px;}
+    .brand-mark{width:40px;height:40px;background:linear-gradient(135deg,var(--green),var(--greenb));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;color:var(--bg0);}
+    .brand-name{font-family:var(--ff-d);font-size:18px;font-weight:700;color:var(--t0);}
+    .brand-sub{font-size:10px;color:var(--t3);letter-spacing:.06em;text-transform:uppercase;margin-top:3px;}
+    h1{font-family:var(--ff-d);font-size:26px;font-weight:700;color:var(--t0);margin-bottom:5px;line-height:1.2;}
+    .sub{font-size:13px;color:var(--t2);margin-bottom:28px;line-height:1.55;}
+    .lbl{display:block;font-size:10.5px;font-weight:700;color:var(--t2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;}
+    .grp{margin-bottom:15px;}
+    .inp{width:100%;background:var(--bg2);border:1px solid var(--b2);border-radius:9px;padding:11px 14px;color:var(--t0);font-family:var(--ff-b);font-size:14px;transition:border-color .18s,box-shadow .18s;outline:none;}
+    .inp::placeholder{color:var(--t3);}.inp:focus{border-color:var(--greenb);box-shadow:0 0 0 3px rgba(45,189,138,.14);}
+    .btn{width:100%;padding:12px;background:linear-gradient(135deg,var(--green),var(--greenb));border:none;border-radius:9px;color:var(--bg0);font-weight:700;font-size:14px;font-family:var(--ff-b);cursor:pointer;transition:all .18s;display:flex;align-items:center;justify-content:center;gap:8px;margin-top:4px;}
+    .btn:hover{transform:translateY(-1px);box-shadow:0 6px 24px rgba(45,189,138,.3);}
+    .btn:disabled{opacity:.5;cursor:not-allowed;transform:none;}
+    .spin{width:14px;height:14px;border:2px solid rgba(0,0,0,.3);border-top-color:transparent;border-radius:50%;animation:spin .7s linear infinite;}
+    .err{background:var(--reddim);border:1px solid var(--red);border-radius:8px;padding:9px 13px;font-size:12.5px;color:var(--redb);margin-bottom:14px;}
+    .info-card{background:var(--bg1);border:1px solid var(--b1);border-radius:12px;padding:15px 18px;margin-bottom:12px;position:relative;z-index:1;}
+    .info-val{font-family:var(--ff-d);font-size:22px;font-weight:700;color:var(--t0);}
+    .info-lbl{font-size:11px;color:var(--t2);margin-top:3px;}
+    .info-trend{font-size:11px;font-weight:600;margin-top:5px;}
+    .staff-link{display:block;text-align:center;font-size:12px;color:var(--t3);margin-top:14px;text-decoration:none;}
+    .staff-link:hover{color:var(--t1);}
+    @media(max-width:640px){.wrap{grid-template-columns:1fr;}.right{display:none;}}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="left">
+    <div class="brand">
+      <div class="brand-mark">🎓</div>
+      <div><div class="brand-name">SchoolERP</div><div class="brand-sub">Student Portal</div></div>
+    </div>
+    <h1>Check your progress.</h1>
+    <p class="sub">Enter your student ID and guardian's phone number to view your results, attendance, and fees.</p>
+    <div id="errBox" class="err" style="display:none"></div>
+    <div class="grp">
+      <label class="lbl">Student ID</label>
+      <input class="inp" id="studentId" placeholder="e.g. STU0001" autocomplete="off">
+    </div>
+    <div class="grp">
+      <label class="lbl">Guardian / Parent Phone</label>
+      <input class="inp" id="phone" type="tel" placeholder="e.g. 0244123456" autocomplete="off">
+    </div>
+    <button class="btn" id="loginBtn" onclick="doLogin()">View My Progress →</button>
+    <p style="font-size:11.5px;color:var(--t3);margin-top:14px;text-align:center">Having trouble? Contact your class teacher or the school office.</p>
+    <a href="/" class="staff-link">Staff login →</a>
+  </div>
+  <div class="right">
+    <div style="position:relative;z-index:1">
+      <p style="font-family:var(--ff-d);font-size:20px;font-weight:700;color:var(--t0);margin-bottom:6px;line-height:1.3">Stay on top<br>of your academics.</p>
+      <p style="font-size:13px;color:var(--t2);margin-bottom:22px;line-height:1.6">View your results, attendance record, and fee balance in one place.</p>
+      <div class="info-card">
+        <div class="info-val">Results</div>
+        <div class="info-lbl">View exam scores and grade reports</div>
+        <div class="info-trend" style="color:var(--greenb)">📊 Subject-by-subject breakdown</div>
+      </div>
+      <div class="info-card">
+        <div class="info-val">Attendance</div>
+        <div class="info-lbl">Check your attendance history</div>
+        <div class="info-trend" style="color:var(--greenb)">📅 Daily status tracking</div>
+      </div>
+      <div class="info-card">
+        <div class="info-val">Fees</div>
+        <div class="info-lbl">View payment history and balance</div>
+        <div class="info-trend" style="color:var(--greenb)">💰 Receipt download available</div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+document.addEventListener('keydown', e => { if(e.key==='Enter') doLogin(); });
+
+async function doLogin() {
+  const studentId = document.getElementById('studentId').value.trim().toUpperCase();
+  const phone = document.getElementById('phone').value.trim();
+  const errBox = document.getElementById('errBox');
+  const btn = document.getElementById('loginBtn');
+  errBox.style.display = 'none';
+  if (!studentId || !phone) { showErr('Please enter both your student ID and guardian phone number.'); return; }
+  btn.disabled = true;
+  btn.innerHTML = '<div class="spin"></div> Verifying…';
+  try {
+    const resp = await fetch('/api/students/portal/login', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ student_id: studentId, guardian_phone: phone })
+    });
+    const data = await resp.json();
+    if (resp.ok && data.success) {
+      sessionStorage.setItem('portal_student', JSON.stringify(data.student));
+      window.location.href = '/frontend/portal/dashboard.html';
+    } else {
+      showErr(data.error || 'Invalid student ID or phone number. Please try again.');
+      btn.disabled = false;
+      btn.innerHTML = 'View My Progress →';
+    }
+  } catch(e) {
+    showErr('Connection error. Please try again.');
+    btn.disabled = false;
+    btn.innerHTML = 'View My Progress →';
+  }
+}
+
+function showErr(msg) {
+  const b = document.getElementById('errBox');
+  b.textContent = msg;
+  b.style.display = 'block';
+}
+
+// Quick demo links
+const demoIds = ['STU0001','STU0003','STU0005'];
+const hint = document.createElement('p');
+hint.style.cssText = 'font-size:11px;color:var(--t3);margin-top:10px;text-align:center';
+hint.innerHTML = 'Demo: try <strong>STU0001</strong> + phone <strong>024400001</strong>';
+document.querySelector('.btn').after(hint);
+</script>
+</body>
+</html>

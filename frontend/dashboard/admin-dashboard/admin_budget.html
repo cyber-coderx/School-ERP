@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>SchoolERP — Budget Planning</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/frontend/dashboard/css/admin_dashboard.css">
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-wrap">
+    <div class="topbar"><span class="tb-title">Budget Planning</span><div class="user-pill" id="topbarUser"></div></div>
+    <div class="main-content">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:13px;margin-bottom:22px">
+        <div><div class="pg-title">Budget vs Actual Spending</div><div class="pg-desc">Plan expense budgets and track spending against them</div></div>
+        <button class="btn btn-gold" onclick="openCreate()">+ Set Budget</button>
+      </div>
+
+      <!-- Summary stats -->
+      <div class="stats-grid" id="budgetStats" style="margin-bottom:16px"></div>
+
+      <!-- Budget vs Actual table -->
+      <div class="panel fu">
+        <div class="panel-head"><div class="panel-title">Budget Tracker</div><div class="panel-sub" id="bCount">Loading…</div></div>
+        <div class="dt-wrap"><table class="dt">
+          <thead><tr><th>Category</th><th>Term</th><th style="text-align:right">Budget</th><th style="text-align:right">Actual</th><th style="text-align:right">Variance</th><th>Utilization</th><th></th></tr></thead>
+          <tbody id="budgetBody"></tbody>
+        </table></div>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="globalModal" class="modal-ov" style="display:none"></div>
+<div class="toast-ctr" id="toastCtr"></div>
+<script src="/js/utils.js"></script>
+<script>
+if(!authGuard(['admin','finance'])){}
+renderSidebar('admin_budget');
+
+let budgets=[];
+
+async function load(){
+  budgets = await _get('/api/budgets/vs-actual');
+  document.getElementById('bCount').textContent = budgets.length + ' budget lines';
+  const totalBudget = budgets.reduce((a,b)=>a+Number(b.amount),0);
+  const totalActual = budgets.reduce((a,b)=>a+Number(b.actual||0),0);
+  const totalVariance = totalBudget - totalActual;
+  document.getElementById('budgetStats').innerHTML=[
+    {lbl:'Total Budget',val:'GHS '+ghs(totalBudget),col:'var(--blue)'},
+    {lbl:'Total Spent',val:'GHS '+ghs(totalActual),col:'var(--goldb)'},
+    {lbl:'Remaining',val:'GHS '+ghs(Math.max(0,totalVariance)),col:totalVariance>=0?'var(--greenb)':'var(--redb)'},
+    {lbl:'Overall Utilization',val:totalBudget?Math.round(totalActual/totalBudget*100)+'%':'—',col:'var(--violet)'},
+  ].map((s,i)=>`<div class="stat-card" style="animation-delay:${i*50}ms"><div class="stat-lbl">${s.lbl}</div><div class="stat-val" style="color:${s.col}">${s.val}</div></div>`).join('');
+
+  document.getElementById('budgetBody').innerHTML = budgets.length
+    ? budgets.map(b=>{
+        const pct=Number(b.utilization||0);
+        const col=pct>100?'var(--redb)':pct>80?'var(--amber)':'var(--greenb)';
+        return`<tr>
+          <td style="font-weight:600;color:var(--t0)">${b.category}</td>
+          <td style="font-size:12px;color:var(--t2)">${b.term||'—'} ${b.academic_year||''}</td>
+          <td style="text-align:right;font-weight:600">GHS ${ghs(b.amount)}</td>
+          <td style="text-align:right">GHS ${ghs(b.actual||0)}</td>
+          <td style="text-align:right;color:${Number(b.variance)>=0?'var(--greenb)':'var(--redb)'}">GHS ${ghs(Math.abs(b.variance||0))} ${Number(b.variance)>=0?'✓':'↑'}</td>
+          <td><div style="display:flex;align-items:center;gap:7px">
+            <div style="flex:1;height:7px;background:var(--bg4);border-radius:99px;overflow:hidden">
+              <div style="height:100%;width:${Math.min(100,pct)}%;background:${col};border-radius:99px"></div>
+            </div>
+            <span style="font-size:11.5px;font-weight:700;color:${col}">${pct}%</span>
+          </div></td>
+          <td><button class="btn-ic" onclick="editBudget(${b.id},${b.amount})" title="Edit">✏️</button>
+              <button class="btn-ic" style="color:var(--redb)" onclick="delBudget(${b.id})" title="Delete">🗑</button></td>
+        </tr>`;
+      }).join('')
+    : '<tr><td colspan="7" style="text-align:center;padding:30px;color:var(--t3)">No budgets set yet. Click "+ Set Budget" to start planning.</td></tr>';
+}
+
+function openCreate(){
+  showModal(`<div class="modal-box">
+    <div class="modal-hd"><span class="modal-title">Set Budget</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+    <div class="modal-bd">
+      <div class="form-grp"><label class="form-lbl">Category</label>
+        <select class="form-inp" id="bCat" style="padding:10px 13px">
+          <option>Utilities</option><option>Supplies</option><option>Maintenance</option>
+          <option>Salaries</option><option>Transport</option><option>Events</option>
+          <option>Security</option><option>Catering</option><option>IT & Technology</option><option>Other</option>
+        </select></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Term</label>
+          <select class="form-inp" id="bTerm" style="padding:10px 13px"><option>Term 1</option><option>Term 2</option><option selected>Term 3</option></select></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Academic Year</label><input class="form-inp" id="bYear" value="2025/2026"></div>
+        <div class="form-grp" style="margin:0;grid-column:1/-1"><label class="form-lbl">Budget Amount (GHS)</label><input class="form-inp" id="bAmt" type="number" min="0" placeholder="e.g. 5000"></div>
+      </div>
+      <div class="form-grp" style="margin-top:12px;margin-bottom:0"><label class="form-lbl">Notes (optional)</label><input class="form-inp" id="bNotes" placeholder="Any notes about this budget"></div>
+    </div>
+    <div class="modal-ft"><button class="btn btn-ghost" onclick="closeModal()">Cancel</button><button class="btn btn-gold" onclick="submitBudget()">Save</button></div>
+  </div>`);
+}
+
+async function submitBudget(){
+  const data={category:document.getElementById('bCat').value,amount:document.getElementById('bAmt').value,term:document.getElementById('bTerm').value,academic_year:document.getElementById('bYear').value,notes:document.getElementById('bNotes').value};
+  if(!data.amount){toast('Amount required','e');return;}
+  try{await _post('/api/budgets',data);closeModal();toast('Budget saved','s');await load();}
+  catch(e){toast('Failed: '+e.message,'e');}
+}
+
+async function editBudget(id,current){
+  const newAmt=prompt('New budget amount (current: GHS '+ghs(current)+'):',current);
+  if(!newAmt) return;
+  try{await _put('/api/budgets/'+id,{amount:newAmt});toast('Budget updated','s');await load();}
+  catch(e){toast('Failed: '+e.message,'e');}
+}
+
+async function delBudget(id){
+  if(!confirm('Delete this budget line?')) return;
+  try{await _del('/api/budgets/'+id);toast('Deleted','e');await load();}
+  catch(e){toast('Failed: '+e.message,'e');}
+}
+
+function ghs(n){return Number(n).toLocaleString('en-GH',{minimumFractionDigits:2,maximumFractionDigits:2});}
+load();
+</script>
+</body>
+</html>

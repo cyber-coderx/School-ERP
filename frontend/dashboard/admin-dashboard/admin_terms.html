@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>SchoolERP — Terms Management</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/frontend/dashboard/css/admin_dashboard.css">
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-wrap">
+    <div class="topbar"><span class="tb-title">Terms Management</span><div class="user-pill" id="topbarUser"></div></div>
+    <div class="main-content">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:13px;margin-bottom:22px">
+        <div><div class="pg-title">Terms & Semesters</div><div class="pg-desc">Manage academic terms — only one term can be active at a time</div></div>
+        <div style="display:flex;gap:8px">
+          <a href="/frontend/dashboard/admin-dashboard/admin_academic_years.html" class="btn btn-ghost" style="text-decoration:none">📅 Academic Years →</a>
+          <button class="btn btn-gold" onclick="openCreate()">+ New Term</button>
+        </div>
+      </div>
+
+      <!-- Active term banner -->
+      <div id="activeBanner"></div>
+
+      <!-- Terms table -->
+      <div class="panel fu">
+        <div class="panel-head"><div class="panel-title">All Terms</div><div class="panel-sub" id="tCount">Loading…</div></div>
+        <div class="dt-wrap"><table class="dt">
+          <thead><tr><th>Term</th><th>Academic Year</th><th>Start</th><th>End</th><th>Status</th><th></th></tr></thead>
+          <tbody id="termsBody"></tbody>
+        </table></div>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="globalModal" class="modal-ov" style="display:none"></div>
+<div class="toast-ctr" id="toastCtr"></div>
+<script src="/js/utils.js"></script>
+<script>
+if(!authGuard(['admin'])){}
+renderSidebar('academic_years');
+
+let years=[], terms=[];
+
+async function load(){
+  [years, terms] = await Promise.all([_get('/api/academic-years'), _get('/api/terms')]);
+  document.getElementById('tCount').textContent = terms.length + ' terms';
+  const active = terms.find(t=>t.is_active);
+  if(active){
+    document.getElementById('activeBanner').innerHTML=`<div style="background:var(--greendim);border-left:4px solid var(--greenb);border-radius:0 8px 8px 0;padding:12px 16px;margin-bottom:16px;font-size:13px;color:var(--greenb);font-weight:600">✅ Active term: <strong>${active.name}</strong> (${active.year_name||''}) · ${fmtDate(active.start_date)} to ${fmtDate(active.end_date)}</div>`;
+  }
+  document.getElementById('termsBody').innerHTML = terms.length
+    ? terms.map(t=>`<tr>
+        <td style="font-weight:700;color:var(--t0)">${t.name}</td>
+        <td style="font-size:12px;color:var(--t2)">${t.year_name||'—'}</td>
+        <td style="font-size:12px">${fmtDate(t.start_date)}</td>
+        <td style="font-size:12px">${fmtDate(t.end_date)}</td>
+        <td>${t.is_active?'<span class="badge bg-g">Active</span>':'<span class="badge" style="background:var(--bg3);color:var(--t2)">Inactive</span>'}</td>
+        <td style="display:flex;gap:5px">
+          ${!t.is_active?`<button class="btn btn-ghost" style="font-size:11px" onclick="activateTerm(${t.id},'${t.name}')">Activate</button>`:''}
+        </td>
+      </tr>`).join('')
+    : '<tr><td colspan="6" style="text-align:center;padding:30px;color:var(--t3)">No terms yet. Create the first term above.</td></tr>';
+}
+
+async function activateTerm(id, name){
+  if(!confirm(`Set "${name}" as the active term?\nThis will deactivate the current active term.`)) return;
+  try{
+    if(!window._patch) window._patch=(p,d)=>fetch(p,{method:'PATCH',headers:{'Content-Type':'application/json','Authorization':'Bearer '+(localStorage.getItem('token')||'')},body:JSON.stringify(d)}).then(r=>r.json());
+    await _patch('/api/terms/'+id+'/activate',{});
+    toast(name+' is now the active term','s');
+    await load();
+  }catch(e){toast('Failed: '+e.message,'e');}
+}
+
+function openCreate(){
+  showModal(`<div class="modal-box">
+    <div class="modal-hd"><span class="modal-title">New Term</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+    <div class="modal-bd">
+      <div class="form-grp"><label class="form-lbl">Academic Year</label>
+        <select class="form-inp" id="tYear" style="padding:10px 13px">
+          ${years.map(y=>`<option value="${y.id}" ${y.is_active?'selected':''}>${y.name}</option>`).join('')}
+        </select></div>
+      <div class="form-grp"><label class="form-lbl">Term</label>
+        <select class="form-inp" id="tName" style="padding:10px 13px">
+          <option>Term 1</option><option>Term 2</option><option>Term 3</option>
+        </select></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Start Date</label><input class="form-inp" id="tStart" type="date"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">End Date</label><input class="form-inp" id="tEnd" type="date"></div>
+      </div>
+    </div>
+    <div class="modal-ft"><button class="btn btn-ghost" onclick="closeModal()">Cancel</button><button class="btn btn-gold" onclick="submitTerm()">Create</button></div>
+  </div>`);
+}
+
+async function submitTerm(){
+  const ay=document.getElementById('tYear').value;
+  const name=document.getElementById('tName').value;
+  const start=document.getElementById('tStart').value;
+  const end=document.getElementById('tEnd').value;
+  if(!ay||!name||!start||!end){toast('All fields required','e');return;}
+  try{await _post('/api/terms',{academic_year_id:ay,name,start_date:start,end_date:end});closeModal();toast('Term created','s');await load();}
+  catch(e){toast('Failed: '+e.message,'e');}
+}
+
+load();
+</script>
+</body>
+</html>

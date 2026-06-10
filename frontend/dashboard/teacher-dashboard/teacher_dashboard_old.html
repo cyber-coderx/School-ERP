@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teacher Dashboard - School Management System</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="css/style.css" rel="stylesheet">
+
+    <style>
+        .sidebar { min-height: 100vh; background:#343a40; color:white; }
+        .card { border:none; border-radius:10px; box-shadow:0 4px 6px rgba(0,0,0,0.1); }
+    </style>
+</head>
+
+<body>
+
+<div class="container-fluid">
+
+    <!-- Top navbar -->
+    <nav class="navbar navbar-light bg-light d-md-none">
+        <div class="container-fluid">
+            <button class="btn btn-outline-primary" type="button"
+                data-bs-toggle="offcanvas"
+                data-bs-target="#sidebarOffcanvasTeacher">
+                <i class="fas fa-bars"></i>
+            </button>
+            <span class="navbar-brand mb-0 h1">SMS - Teacher</span>
+        </div>
+    </nav>
+
+    <div class="row">
+
+        <!-- Sidebar -->
+        <div class="d-none d-md-block col-md-2 sidebar p-3">
+            <h4 class="mb-4"><i class="fas fa-school me-2"></i>SMS</h4>
+
+            <ul class="nav flex-column">
+                <li class="nav-item"><a class="nav-link active" href="/frontend/dashboard/teacher-dashboard/teacher_dashboard.html">Dashboard</a></li>
+                <li class="nav-item"><a class="nav-link" href="/frontend/dashboard/teacher-dashboard/teacher_classes.html">My Classes</a></li>
+                <li class="nav-item"><a class="nav-link" href="/frontend/dashboard/teacher-dashboard/teacher_students.html">Students</a></li>
+                <li class="nav-item"><a class="nav-link" href="/frontend/dashboard/teacher-dashboard/teacher_attendance.html">Attendance</a></li>
+                <li class="nav-item"><a class="nav-link" href="/frontend/dashboard/teacher-dashboard/teacher_assignments.html">Assignments</a></li>
+                <li class="nav-item"><a class="nav-link" href="/frontend/dashboard/teacher-dashboard/teacher_exams.html">Exams &amp; Results</a></li>
+                <li class="nav-item"><a class="nav-link" href="#timetable" onclick="document.getElementById('timetable').scrollIntoView({behavior:'smooth'})">Timetable</a></li>
+                <li class="nav-item"><a class="nav-link" href="#messages" onclick="document.getElementById('messages').scrollIntoView({behavior:'smooth'})">Messages</a></li>
+                <li class="nav-item"><a class="nav-link" href="/frontend/index.html" onclick="logout()">Logout</a></li>
+            </ul>
+        </div>
+
+        <!-- Main Content -->
+        <div class="col-12 col-md-10 p-3 p-md-4">
+
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2>Teacher Dashboard</h2>
+                <span id="user-info" class="badge bg-primary"></span>
+            </div>
+
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="card p-3 mb-3">
+                        <h5>My Classes <small class="text-muted">(<span id="classesCount">0</span>)</small></h5>
+                        <p class="text-muted">Manage your classes.</p>
+                        <a class="btn btn-sm btn-primary" href="/frontend/dashboard/teacher-dashboard/teacher_classes.html">Open Classes</a>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="card p-3 mb-3">
+                        <h5>Students <small class="text-muted">(<span id="studentsCount">0</span>)</small></h5>
+                        <p class="text-muted">View and add students.</p>
+                        <a class="btn btn-sm btn-primary" href="/frontend/dashboard/teacher-dashboard/teacher_students.html">Open Students</a>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="card p-3 mb-3">
+                        <h5>Assignments <small class="text-muted">(<span id="assignmentsCount">0</span>)</small></h5>
+                        <p class="text-muted">Create and review assignments.</p>
+                        <a class="btn btn-sm btn-primary" href="/frontend/dashboard/teacher-dashboard/teacher_assignments.html">Open Assignments</a>
+                    </div>
+                </div>
+            </div>
+
+
+            <div class="card p-3 mb-3" id="timetable">
+                <h5>My Timetable</h5>
+                <div>Loading timetable...</div>
+            </div>
+                            <div class="col-md-6">
+                                <div class="card p-3 mb-3">
+                                    <h5>My Classes <small class="text-muted">(<span id="classesCount">0</span>)</small></h5>
+                                    <form id="createClassForm" class="mb-2 d-flex">
+                                        <input id="newClassName" name="name" class="form-control form-control-sm me-2" placeholder="Class name">
+                                        <button class="btn btn-sm btn-primary">Add</button>
+                                    </form>
+                                    <div id="classesList">Loading your classes...</div>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="card p-3 mb-3">
+                                    <h5>Enter Results <small class="text-muted">(<span id="examsCount">0</span>)</small></h5>
+                                    <button class="btn btn-primary btn-sm"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#resultsModal">
+                                        Open Results Upload
+                                    </button>
+                                </div>
+                            </div>
+            </div>
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="card p-3 mb-3">
+                            <h5>Attendance <small class="text-muted">(<span id="attendanceCount">0</span>)</small></h5>
+                            <p class="text-muted">Record and view attendance.</p>
+                            <a class="btn btn-sm btn-primary" href="/frontend/dashboard/teacher-dashboard/teacher_attendance.html">Open Attendance</a>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="card p-3 mb-3">
+                            <h5>Exams &amp; Results <small class="text-muted">(<span id="examsCount">0</span>)</small></h5>
+                            <p class="text-muted">Create exams and enter results.</p>
+                            <a class="btn btn-sm btn-primary" href="/frontend/dashboard/teacher-dashboard/teacher_exams.html">Open Exams</a>
+                        </div>
+                    </div>
+                </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- ================= MODALS ================= -->
+
+<!-- Results Modal -->
+<div class="modal fade" id="resultsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title">Upload/Edit Results</h5>
+                <button class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body">
+                <input type="hidden" id="modalClassId" name="id">
+
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label>Exam</label>
+                        <select id="modalExam" class="form-select"></select>
+                    </div>
+                    <div class="col-md-6">
+                        <label>Subject</label>
+                        <select id="modalSubject" class="form-select"></select>
+                    </div>
+                </div>
+
+                <table class="table table-sm">
+                    <thead>
+                        <tr>
+                            <th>Student ID</th>
+                            <th>Name</th>
+                            <th>Score</th>
+                        </tr>
+                    </thead>
+                    <tbody id="modalStudentsBody"></tbody>
+                </table>
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button class="btn btn-primary" onclick="submitResults()">Submit</button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- Attendance Modal -->
+<div class="modal fade" id="attendanceModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title">Take Attendance</h5>
+                <button class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body">
+                <input type="hidden" id="attClassId" name="class_id">
+
+                <input type="date" id="attDate" name="date" class="form-control mb-3">
+
+                <table class="table table-sm">
+                    <thead>
+                        <tr>
+                            <th>Student ID</th>
+                            <th>Name</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="attStudentsBody"></tbody>
+                </table>
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button class="btn btn-primary" id="submitAttendance">Submit</button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- Assignment Modal -->
+<div class="modal fade" id="assignmentModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5>Create Assignment</h5>
+                <button class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body">
+                <input type="hidden" id="assignClassId" name="class_id">
+
+                <input class="form-control mb-2" id="assignTitle" name="title" placeholder="Title">
+                <textarea class="form-control mb-2" id="assignDescription" name="description" placeholder="Description"></textarea>
+                <input type="date" class="form-control" id="assignDueDate" name="due_date">
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button class="btn btn-primary" id="saveAssignment">Create</button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- ================= OFFCANVAS ================= -->
+<div class="offcanvas offcanvas-start" tabindex="-1" id="sidebarOffcanvasTeacher">
+    <div class="offcanvas-header">
+        <h5>SMS</h5>
+        <button class="btn-close" data-bs-dismiss="offcanvas"></button>
+    </div>
+
+    <div class="offcanvas-body">
+        <ul class="nav flex-column">
+            <li><a class="nav-link" href="/frontend/dashboard/teacher-dashboard/teacher_dashboard.html">Dashboard</a></li>
+            <li><a class="nav-link" href="/frontend/dashboard/teacher-dashboard/teacher_classes.html">My Classes</a></li>
+            <li><a class="nav-link" href="/frontend/dashboard/teacher-dashboard/teacher_students.html">Students</a></li>
+            <li><a class="nav-link" href="/frontend/dashboard/teacher-dashboard/teacher_attendance.html">Attendance</a></li>
+            <li><a class="nav-link" href="/frontend/dashboard/teacher-dashboard/teacher_assignments.html">Assignments</a></li>
+            <li><a class="nav-link" href="/frontend/dashboard/teacher-dashboard/teacher_exams.html">Exams &amp; Results</a></li>
+            <li><a class="nav-link" href="#timetable" onclick="document.getElementById('timetable').scrollIntoView({behavior:'smooth'})">Timetable</a></li>
+            <li><a class="nav-link" href="#messages" onclick="document.getElementById('messages').scrollIntoView({behavior:'smooth'})">Messages</a></li>
+            <li><a class="nav-link" href="/frontend/index.html" onclick="logout()">Logout</a></li>
+        </ul>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+function logout(){
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+        window.location.href = '/frontend/index.html';
+}
+// Dashboard counts (fetch from backend when possible)
+(async function(){
+    try{
+        const script = document.createElement('script'); script.src = '/js/teacher.js'; document.head.appendChild(script);
+        script.onload = async function(){
+            async function renderCounts(){
+                try{
+                    const [classes, students, assignments, attendance, exams] = await Promise.allSettled([
+                        TeacherAPI.getClasses(), TeacherAPI.getStudents(), TeacherAPI.getMyAssignments(), TeacherAPI.getAttendanceDates ? Promise.resolve([]) : Promise.resolve([]), TeacherAPI.getExams()
+                    ]);
+                    document.getElementById('classesCount').textContent = (classes.status==='fulfilled' ? classes.value.length : 0);
+                    document.getElementById('studentsCount').textContent = (students.status==='fulfilled' ? students.value.length : 0);
+                    document.getElementById('assignmentsCount').textContent = (assignments.status==='fulfilled' ? assignments.value.length : 0);
+                    document.getElementById('attendanceCount').textContent = 0;
+                    document.getElementById('examsCount').textContent = (exams.status==='fulfilled' ? exams.value.length : 0);
+                }catch(e){ console.error(e); }
+            }
+            renderCounts(); window.addEventListener('message', function(e){ if(e.data && e.data.type==='teacher-data-updated') renderCounts(); });
+        };
+    }catch(e){ console.error(e); }
+})();
+</script>
+
+</body>
+</html>

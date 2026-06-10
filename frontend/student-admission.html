@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>SchoolERP — Enrol New Student</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/frontend/dashboard/css/admin_dashboard.css">
+  <style>
+    .section-card{background:var(--bg1);border:1px solid var(--b1);border-radius:14px;padding:22px 24px;margin-bottom:16px}
+    .section-num{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--gold),var(--goldb));display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--bg0);flex-shrink:0}
+    .section-title{font-family:var(--ff-d);font-size:15px;font-weight:700;color:var(--t0)}
+    .section-sub{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--t3);margin:14px 0 8px;padding-top:10px;border-top:1px solid var(--b0)}
+    .fg{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    @media(max-width:600px){.fg{grid-template-columns:1fr}}
+    .progress-bar{display:flex;gap:0;margin-bottom:20px;border-radius:10px;overflow:hidden}
+    .progress-step{flex:1;padding:10px 8px;text-align:center;font-size:10.5px;font-weight:700;color:var(--t3);transition:background .2s;cursor:pointer}
+    .progress-step.done{background:var(--greendim);color:var(--greenb)}
+    .progress-step.active{background:var(--golddim);color:var(--goldb)}
+    .file-drop{border:2px dashed var(--b1);border-radius:10px;padding:20px;text-align:center;cursor:pointer;transition:border-color .2s,background .2s}
+    .file-drop:hover,.file-drop.drag{border-color:var(--goldb);background:var(--golddim)}
+    .file-drop input{display:none}
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-wrap">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:8px">
+        <a href="/frontend/dashboard/admin-dashboard/admin_students.html" class="btn btn-ghost" style="font-size:12px;text-decoration:none">← Students</a>
+        <span class="tb-title">Enrol New Student</span>
+      </div>
+      <div class="user-pill" id="topbarUser"></div>
+    </div>
+    <div class="main-content">
+      <!-- Progress indicator -->
+      <div class="progress-bar" id="progressBar">
+        <div class="progress-step active" onclick="goSection(0)">1. Personal</div>
+        <div class="progress-step" onclick="goSection(1)">2. Academic</div>
+        <div class="progress-step" onclick="goSection(2)">3. Parents</div>
+        <div class="progress-step" onclick="goSection(3)">4. Health</div>
+        <div class="progress-step" onclick="goSection(4)">5. Previous School</div>
+        <div class="progress-step" onclick="goSection(5)">6. Review</div>
+      </div>
+
+      <form id="admForm" autocomplete="off">
+
+      <!-- SECTION 1: Personal Information -->
+      <div class="section-card" id="sec0">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">
+          <div class="section-num">1</div>
+          <div><div class="section-title">Personal Information</div>
+            <div style="font-size:12px;color:var(--t2);margin-top:2px">Student's basic personal details</div></div>
+        </div>
+
+        <div class="fg">
+          <div class="form-grp"><label class="form-lbl">First Name <span style="color:var(--redb)">*</span></label>
+            <input class="form-inp" id="s_first" placeholder="e.g. Amara" required oninput="updateDraft()"></div>
+          <div class="form-grp"><label class="form-lbl">Last Name <span style="color:var(--redb)">*</span></label>
+            <input class="form-inp" id="s_last" placeholder="e.g. Osei" required oninput="updateDraft()"></div>
+          <div class="form-grp"><label class="form-lbl">Other Names</label>
+            <input class="form-inp" id="s_other" placeholder="Middle name(s)"></div>
+          <div class="form-grp"><label class="form-lbl">Date of Birth</label>
+            <input class="form-inp" id="s_dob" type="date"></div>
+          <div class="form-grp"><label class="form-lbl">Gender <span style="color:var(--redb)">*</span></label>
+            <select class="form-inp" id="s_gender" style="padding:10px 13px" required>
+              <option value="">Select gender…</option>
+              <option value="male">Male</option><option value="female">Female</option><option value="other">Other</option>
+            </select></div>
+          <div class="form-grp"><label class="form-lbl">Nationality</label>
+            <input class="form-inp" id="s_nationality" placeholder="e.g. Ghanaian"></div>
+          <div class="form-grp"><label class="form-lbl">Place of Birth</label>
+            <input class="form-inp" id="s_pob" placeholder="e.g. Accra"></div>
+          <div class="form-grp"><label class="form-lbl">Home Town</label>
+            <input class="form-inp" id="s_hometown" placeholder="e.g. Kumasi"></div>
+          <div class="form-grp"><label class="form-lbl">Religion</label>
+            <input class="form-inp" id="s_religion" placeholder="e.g. Christian, Muslim"></div>
+          <div class="form-grp"><label class="form-lbl">Language Spoken at Home</label>
+            <input class="form-inp" id="s_language" placeholder="e.g. Twi, Ga, Ewe"></div>
+          <div class="form-grp"><label class="form-lbl">Phone</label>
+            <input class="form-inp" id="s_phone" placeholder="024 XXX XXXX"></div>
+          <div class="form-grp"><label class="form-lbl">Email</label>
+            <input class="form-inp" id="s_email" type="email" placeholder="student@email.com"></div>
+          <div class="form-grp" style="grid-column:1/-1"><label class="form-lbl">Home Address</label>
+            <input class="form-inp" id="s_address" placeholder="Full home address"></div>
+          <div class="form-grp" style="grid-column:1/-1"><label class="form-lbl">Disability / Special Needs Notes</label>
+            <textarea class="form-inp" id="s_disability" rows="2" style="resize:vertical" placeholder="Any disability or special needs the school should be aware of…"></textarea></div>
+        </div>
+
+        <div class="section-sub">Student Photo (Optional)</div>
+        <div class="file-drop" id="photoDrop" onclick="document.getElementById('s_photo').click()" ondragover="this.classList.add('drag');event.preventDefault()" ondragleave="this.classList.remove('drag')" ondrop="handlePhotoDrop(event)">
+          <input type="file" id="s_photo" accept="image/jpeg,image/png,image/webp" onchange="previewPhoto(this)">
+          <div id="photoPreview">
+            <div style="font-size:28px;margin-bottom:6px">📷</div>
+            <div style="font-size:13px;color:var(--t1);font-weight:600">Click to upload student photo</div>
+            <div style="font-size:11px;color:var(--t3);margin-top:3px">JPEG, PNG, WebP — max 2MB</div>
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:flex-end;margin-top:16px">
+          <button type="button" class="btn btn-gold" onclick="goSection(1)">Next: Academic →</button>
+        </div>
+      </div>
+
+      <!-- SECTION 2: Academic Placement -->
+      <div class="section-card" id="sec1" style="display:none">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">
+          <div class="section-num">2</div>
+          <div><div class="section-title">Academic Placement</div>
+            <div style="font-size:12px;color:var(--t2);margin-top:2px">Class assignment and admission details</div></div>
+        </div>
+        <div class="fg">
+          <div class="form-grp"><label class="form-lbl">Level <span style="color:var(--redb)">*</span></label>
+            <select class="form-inp" id="s_level" style="padding:10px 13px" onchange="filterClasses()" required>
+              <option value="">Select level…</option>
+            </select></div>
+          <div class="form-grp"><label class="form-lbl">Class <span style="color:var(--redb)">*</span></label>
+            <select class="form-inp" id="s_class" style="padding:10px 13px" required>
+              <option value="">Select level first…</option>
+            </select></div>
+          <div class="form-grp"><label class="form-lbl">Admission Date</label>
+            <input class="form-inp" id="s_admdate" type="date"></div>
+          <div class="form-grp"><label class="form-lbl">Enrollment Date</label>
+            <input class="form-inp" id="s_enroldate" type="date"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-top:16px">
+          <button type="button" class="btn btn-ghost" onclick="goSection(0)">← Back</button>
+          <button type="button" class="btn btn-gold" onclick="goSection(2)">Next: Parents →</button>
+        </div>
+      </div>
+
+      <!-- SECTION 3: Parent / Guardian -->
+      <div class="section-card" id="sec2" style="display:none">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">
+          <div class="section-num">3</div>
+          <div><div class="section-title">Parent / Guardian Information</div>
+            <div style="font-size:12px;color:var(--t2);margin-top:2px">Guardian details are used for SMS/email fee notifications</div></div>
+        </div>
+
+        <div class="section-sub">Father's Information</div>
+        <div class="fg">
+          <div class="form-grp"><label class="form-lbl">Father's Full Name</label><input class="form-inp" id="s_fname" placeholder="Full name"></div>
+          <div class="form-grp"><label class="form-lbl">Father's Phone</label><input class="form-inp" id="s_fphone" placeholder="024 XXX XXXX"></div>
+          <div class="form-grp"><label class="form-lbl">Father's Email</label><input class="form-inp" id="s_femail" type="email" placeholder="father@email.com"></div>
+          <div class="form-grp"><label class="form-lbl">Father's Occupation</label><input class="form-inp" id="s_foccu" placeholder="e.g. Engineer, Trader"></div>
+          <div class="form-grp" style="grid-column:1/-1"><label class="form-lbl">Father's Address <span style="font-size:10px;color:var(--t3)">(if different from student)</span></label>
+            <input class="form-inp" id="s_faddr" placeholder="Address"></div>
+        </div>
+
+        <div class="section-sub">Mother's Information</div>
+        <div class="fg">
+          <div class="form-grp"><label class="form-lbl">Mother's Full Name</label><input class="form-inp" id="s_mname" placeholder="Full name"></div>
+          <div class="form-grp"><label class="form-lbl">Mother's Phone</label><input class="form-inp" id="s_mphone" placeholder="024 XXX XXXX"></div>
+          <div class="form-grp"><label class="form-lbl">Mother's Email</label><input class="form-inp" id="s_memail" type="email" placeholder="mother@email.com"></div>
+          <div class="form-grp"><label class="form-lbl">Mother's Occupation</label><input class="form-inp" id="s_moccu" placeholder="e.g. Nurse, Businesswoman"></div>
+          <div class="form-grp" style="grid-column:1/-1"><label class="form-lbl">Mother's Address <span style="font-size:10px;color:var(--t3)">(if different)</span></label>
+            <input class="form-inp" id="s_maddr" placeholder="Address"></div>
+        </div>
+
+        <div class="section-sub">Primary Guardian / Emergency Contact <span style="color:var(--redb)">*</span></div>
+        <div class="fg">
+          <div class="form-grp"><label class="form-lbl">Guardian Name <span style="color:var(--redb)">*</span></label>
+            <input class="form-inp" id="s_gname" placeholder="Primary contact name" required></div>
+          <div class="form-grp"><label class="form-lbl">Relationship</label>
+            <select class="form-inp" id="s_grel" style="padding:10px 13px">
+              <option value="">Select…</option>
+              <option>Father</option><option>Mother</option><option>Uncle</option><option>Aunt</option>
+              <option>Grandparent</option><option>Guardian</option><option>Other</option>
+            </select></div>
+          <div class="form-grp"><label class="form-lbl">Guardian Phone <span style="color:var(--redb)">*</span></label>
+            <input class="form-inp" id="s_gphone" placeholder="024 XXX XXXX — used for SMS notifications" required></div>
+          <div class="form-grp"><label class="form-lbl">Guardian Email</label>
+            <input class="form-inp" id="s_gemail" type="email" placeholder="guardian@email.com"></div>
+          <div class="form-grp" style="grid-column:1/-1"><label class="form-lbl">Guardian Address</label>
+            <input class="form-inp" id="s_gaddr" placeholder="Guardian's address"></div>
+          <div class="form-grp"><label class="form-lbl">Emergency Contact Name</label>
+            <input class="form-inp" id="s_ename" placeholder="Emergency contact"></div>
+          <div class="form-grp"><label class="form-lbl">Emergency Phone</label>
+            <input class="form-inp" id="s_ephone" placeholder="024 XXX XXXX"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-top:16px">
+          <button type="button" class="btn btn-ghost" onclick="goSection(1)">← Back</button>
+          <button type="button" class="btn btn-gold" onclick="goSection(3)">Next: Health →</button>
+        </div>
+      </div>
+
+      <!-- SECTION 4: Health Information -->
+      <div class="section-card" id="sec3" style="display:none">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">
+          <div class="section-num">4</div>
+          <div><div class="section-title">Health Information</div>
+            <div style="font-size:12px;color:var(--t2);margin-top:2px">Medical details kept confidential and used only by school health staff</div></div>
+        </div>
+        <div class="fg">
+          <div class="form-grp"><label class="form-lbl">Blood Group</label>
+            <select class="form-inp" id="s_blood" style="padding:10px 13px">
+              <option value="">Unknown</option>
+              <option value="A+">A+</option>
+              <option value="A-">A-</option>
+              <option value="B+">B+</option>
+              <option value="B-">B-</option>
+              <option value="AB+">AB+</option>
+              <option value="AB-">AB-</option>
+              <option value="O+">O+</option>
+              <option value="O-">O-</option>
+            </select></div>
+          <div class="form-grp"><label class="form-lbl">Health Insurance Provider</label>
+            <input class="form-inp" id="s_insurer" placeholder="e.g. NHIS, Private"></div>
+          <div class="form-grp"><label class="form-lbl">Insurance Number</label>
+            <input class="form-inp" id="s_insno" placeholder="Insurance number"></div>
+          <div class="form-grp" style="grid-column:1/-1"><label class="form-lbl">Known Allergies</label>
+            <input class="form-inp" id="s_allergies" placeholder="e.g. Peanuts, Penicillin, None"></div>
+          <div class="form-grp" style="grid-column:1/-1"><label class="form-lbl">Chronic Conditions</label>
+            <input class="form-inp" id="s_chronic" placeholder="e.g. Asthma, Diabetes, None"></div>
+          <div class="form-grp" style="grid-column:1/-1"><label class="form-lbl">Current Medications</label>
+            <input class="form-inp" id="s_meds" placeholder="List any medications the student takes"></div>
+          <div class="form-grp" style="grid-column:1/-1"><label class="form-lbl">Additional Medical Notes</label>
+            <textarea class="form-inp" id="s_medic" rows="3" style="resize:vertical" placeholder="Any other medical information the school should know…"></textarea></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-top:16px">
+          <button type="button" class="btn btn-ghost" onclick="goSection(2)">← Back</button>
+          <button type="button" class="btn btn-gold" onclick="goSection(4)">Next: Previous School →</button>
+        </div>
+      </div>
+
+      <!-- SECTION 5: Previous School -->
+      <div class="section-card" id="sec4" style="display:none">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">
+          <div class="section-num">5</div>
+          <div><div class="section-title">Previous School Information</div>
+            <div style="font-size:12px;color:var(--t2);margin-top:2px">For new transfers — leave blank for first-time enrollments</div></div>
+        </div>
+        <div class="fg">
+          <div class="form-grp"><label class="form-lbl">Previous School Name</label>
+            <input class="form-inp" id="s_prevschool" placeholder="Name of previous school"></div>
+          <div class="form-grp"><label class="form-lbl">Previous Class / Grade</label>
+            <input class="form-inp" id="s_prevclass" placeholder="e.g. Primary 5, Grade 6"></div>
+          <div class="form-grp" style="grid-column:1/-1"><label class="form-lbl">Reason for Leaving</label>
+            <textarea class="form-inp" id="s_prevreason" rows="2" style="resize:vertical" placeholder="Why did the student leave the previous school?"></textarea></div>
+        </div>
+
+        <div class="section-sub">Previous Report Card (Optional)</div>
+        <div class="file-drop" id="reportDrop" onclick="document.getElementById('s_report').click()" ondragover="this.classList.add('drag');event.preventDefault()" ondragleave="this.classList.remove('drag')" ondrop="handleReportDrop(event)">
+          <input type="file" id="s_report" accept="image/jpeg,image/png,application/pdf" onchange="previewReport(this)">
+          <div id="reportPreview">
+            <div style="font-size:28px;margin-bottom:6px">📄</div>
+            <div style="font-size:13px;color:var(--t1);font-weight:600">Click to upload previous report card</div>
+            <div style="font-size:11px;color:var(--t3);margin-top:3px">JPEG, PNG, or PDF — max 5MB</div>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-top:16px">
+          <button type="button" class="btn btn-ghost" onclick="goSection(3)">← Back</button>
+          <button type="button" class="btn btn-gold" onclick="goSection(5)">Review & Submit →</button>
+        </div>
+      </div>
+
+      <!-- SECTION 6: Review & Submit -->
+      <div class="section-card" id="sec5" style="display:none">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">
+          <div class="section-num">6</div>
+          <div><div class="section-title">Review & Enrol</div>
+            <div style="font-size:12px;color:var(--t2);margin-top:2px">Confirm all details before submitting</div></div>
+        </div>
+        <div id="reviewContent"></div>
+        <div id="admError" style="display:none;background:var(--reddim);border:1px solid var(--red);border-radius:9px;padding:12px 15px;font-size:13px;color:var(--redb);margin-bottom:12px"></div>
+        <div style="display:flex;justify-content:space-between;margin-top:16px">
+          <button type="button" class="btn btn-ghost" onclick="goSection(4)">← Back</button>
+          <div style="display:flex;gap:10px">
+            <button type="button" class="btn btn-ghost" onclick="resetForm()">Reset Form</button>
+            <button type="button" class="btn btn-gold" id="submitBtn" onclick="submitAdmission()" style="padding:10px 24px">🎓 Enrol Student</button>
+          </div>
+        </div>
+      </div>
+
+      </form><!-- /admForm -->
+
+      <!-- Draft banner -->
+      <div id="draftBanner" style="display:none;position:fixed;bottom:16px;right:16px;background:var(--bg1);border:1px solid var(--goldb);border-radius:10px;padding:11px 16px;font-size:12.5px;color:var(--t1);box-shadow:0 4px 16px rgba(0,0,0,.3);z-index:1000;display:flex;align-items:center;gap:10px">
+        <span>📝 Draft saved</span>
+        <button class="btn btn-ghost" style="font-size:11px;padding:3px 9px" onclick="restoreDraft()">Restore</button>
+        <button class="btn-ic" onclick="clearDraft()" style="font-size:14px">×</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="globalModal" class="modal-ov" style="display:none"></div>
+<div class="toast-ctr" id="toastCtr"></div>
+<script src="/js/utils.js"></script>
+<script>
+if(!authGuard(['admin'])){}
+renderSidebar('students');
+
+const DRAFT_KEY='admission_draft_new';
+let allClasses=[], allLevels=[], currentSection=0;
+
+async function init(){
+  try{
+    [allLevels, allClasses] = await Promise.all([_get('/api/levels'), _get('/api/classes')]);
+    const lvlSel=document.getElementById('s_level');
+    allLevels.forEach(l=>{const o=document.createElement('option');o.value=l.id;o.textContent=l.name;lvlSel.appendChild(o);});
+    const saved=DraftManager.load(DRAFT_KEY);
+    if(saved){
+      document.getElementById('draftBanner').style.display='flex';
+    }
+  }catch(e){toast('Failed to load classes: '+e.message,'e');}
+}
+
+function filterClasses(){
+  const levelId=document.getElementById('s_level').value;
+  const sel=document.getElementById('s_class');
+  sel.innerHTML='<option value="">Select class…</option>';
+  allClasses.filter(c=>String(c.level_id)===levelId).forEach(c=>{
+    const o=document.createElement('option');o.value=c.id;o.textContent=c.name;sel.appendChild(o);
+  });
+}
+
+function goSection(n){
+  // Validate current before proceeding forward
+  if(n > currentSection) {
+    const err = validateSection(currentSection);
+    if(err){toast(err,'e');return;}
+  }
+  document.querySelectorAll('.section-card').forEach((s,i)=>s.style.display=i===n?'':'none');
+  const steps=document.querySelectorAll('.progress-step');
+  steps.forEach((s,i)=>{s.classList.remove('active','done');if(i<n)s.classList.add('done');else if(i===n)s.classList.add('active');});
+  currentSection=n;
+  window.scrollTo({top:0,behavior:'smooth'});
+  if(n===5) buildReview();
+}
+
+function validateSection(n){
+  if(n===0){
+    if(!document.getElementById('s_first').value.trim()) return 'First name is required';
+    if(!document.getElementById('s_last').value.trim()) return 'Last name is required';
+    if(!document.getElementById('s_gender').value) return 'Gender is required';
+  }
+  if(n===1){
+    if(!document.getElementById('s_level').value) return 'Please select a level';
+    if(!document.getElementById('s_class').value) return 'Please select a class';
+  }
+  if(n===2){
+    if(!document.getElementById('s_gname').value.trim()) return 'Guardian name is required';
+    if(!document.getElementById('s_gphone').value.trim()) return 'Guardian phone is required';
+  }
+  return null;
+}
+
+function v(id){return document.getElementById(id)?.value?.trim()||null;}
+// Set default dates
+document.addEventListener('DOMContentLoaded', () => {
+  const td = new Date().toISOString().slice(0,10);
+  const adm = document.getElementById('s_admdate');
+  const enr = document.getElementById('s_enroldate');
+  if(adm && !adm.value) adm.value = td;
+  if(enr && !enr.value) enr.value = td;
+});
+
+function getFormData(){
+  return {
+    // Personal
+    first_name:v('s_first'), last_name:v('s_last'), other_names:v('s_other'),
+    date_of_birth:v('s_dob'), gender:v('s_gender'),
+    nationality:v('s_nationality'), place_of_birth:v('s_pob'),
+    home_town:v('s_hometown'), religion:v('s_religion'),
+    language_spoken:v('s_language'),
+    phone:v('s_phone'), email:v('s_email'), address:v('s_address'),
+    disability_notes:v('s_disability'),
+    // Academic
+    level_id:v('s_level'), class_id:v('s_class'),
+    admission_date:v('s_admdate'), enrollment_date:v('s_enroldate'),
+    // Parents
+    father_name:v('s_fname'), father_phone:v('s_fphone'),
+    father_email:v('s_femail'), father_occupation:v('s_foccu'), father_address:v('s_faddr'),
+    mother_name:v('s_mname'), mother_phone:v('s_mphone'),
+    mother_email:v('s_memail'), mother_occupation:v('s_moccu'), mother_address:v('s_maddr'),
+    guardian_name:v('s_gname'), guardian_relationship:v('s_grel'),
+    guardian_phone:v('s_gphone'), guardian_email:v('s_gemail'), guardian_address:v('s_gaddr'),
+    emergency_contact:v('s_ename'), emergency_phone:v('s_ephone'),
+    // Health
+    blood_group:v('s_blood'), health_insurance_provider:v('s_insurer'),
+    health_insurance_number:v('s_insno'),
+    allergies:v('s_allergies'), chronic_conditions:v('s_chronic'),
+    medications:v('s_meds'), medical_info:v('s_medic'),
+    // Previous school
+    previous_school_name:v('s_prevschool'), previous_class:v('s_prevclass'),
+    reason_for_leaving:v('s_prevreason'),
+  };
+}
+
+function buildReview(){
+  const d=getFormData();
+  const cls=allClasses.find(c=>String(c.id)===String(d.class_id));
+  const lvl=allLevels.find(l=>String(l.id)===String(d.level_id));
+  function section(title, rows){
+    const filled=rows.filter(([,v])=>v);
+    if(!filled.length)return '';
+    return`<div style="margin-bottom:14px"><div style="font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--t3);margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--b0)">${title}</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px">
+        ${filled.map(([k,v])=>`<div><div style="font-size:10px;color:var(--t3)">${k}</div><div style="font-size:13px;color:var(--t0);font-weight:500">${v}</div></div>`).join('')}
+      </div></div>`;
+  }
+  document.getElementById('reviewContent').innerHTML=
+    section('Personal',[ ['First Name',d.first_name],['Last Name',d.last_name],['Other Names',d.other_names],['Date of Birth',d.date_of_birth],['Gender',d.gender],['Nationality',d.nationality],['Place of Birth',d.place_of_birth],['Home Town',d.home_town],['Religion',d.religion],['Language',d.language_spoken],['Phone',d.phone],['Email',d.email],['Address',d.address] ])
+    +section('Academic',[ ['Level',lvl?.name],['Class',cls?.name],['Admission Date',d.admission_date],['Enrollment Date',d.enrollment_date] ])
+    +section('Guardian',[ ['Guardian Name',d.guardian_name],['Guardian Phone',d.guardian_phone],['Guardian Email',d.guardian_email],['Relationship',d.guardian_relationship],['Father',d.father_name],['Mother',d.mother_name] ])
+    +section('Health',[ ['Blood Group',d.blood_group],['Allergies',d.allergies],['Conditions',d.chronic_conditions] ])
+    +section('Previous School',[ ['School',d.previous_school_name],['Class',d.previous_class],['Reason for Leaving',d.reason_for_leaving] ]);
+}
+
+async function submitAdmission(){
+  document.getElementById('admError').style.display='none';
+  const d=getFormData();
+  if(!d.first_name||!d.last_name){showError('First name and last name are required.');goSection(0);return;}
+  if(!d.gender){showError('Gender is required.');goSection(0);return;}
+  if(!d.class_id){showError('Please select a class.');goSection(1);return;}
+  if(!d.guardian_name||!d.guardian_phone){showError('Guardian name and phone are required.');goSection(2);return;}
+
+  const btn=document.getElementById('submitBtn');
+  btn.disabled=true;
+  btn.innerHTML='<span style="display:inline-block;width:14px;height:14px;border:2px solid #fff;border-top-color:transparent;border-radius:50%;animation:spin 0.7s linear infinite;margin-right:6px;vertical-align:middle"></span>Enrolling…';
+
+  try{
+    // Attach photo if selected
+    const photoFile = document.getElementById('s_photo').files[0];
+    if (photoFile) {
+      const toBase64 = f => new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f);});
+      d.photo_url = await toBase64(photoFile);
+    }
+    const payload={...d, class_id:Number(d.class_id), level_id:d.level_id?Number(d.level_id):undefined, status:'active'};
+    // Remove null/undefined
+    Object.keys(payload).forEach(k=>{if(payload[k]===null||payload[k]===undefined||payload[k]==='')delete payload[k];});
+    const result=await _post('/api/students', payload);
+    DraftManager.clear(DRAFT_KEY);
+    toast('🎉 Student enrolled — ID: '+result.student_id,'s');
+    // Redirect to new student profile after 1.5s
+    setTimeout(()=>{
+      window.location.href='/frontend/dashboard/admin-dashboard/student_profile.html?id='+result.id;
+    },1500);
+  }catch(e){
+    showError(e.message||'Enrollment failed. Please check all required fields.');
+    btn.disabled=false;
+    btn.innerHTML='🎓 Enrol Student';
+  }
+}
+
+function showError(msg){
+  const el=document.getElementById('admError');
+  el.textContent=msg;el.style.display='block';
+}
+
+// Draft auto-save
+let draftTimer=null;
+function updateDraft(){
+  clearTimeout(draftTimer);
+  draftTimer=setTimeout(()=>{
+    DraftManager.save(DRAFT_KEY,getFormData());
+  },3000);
+}
+
+function restoreDraft(){
+  const d=DraftManager.load(DRAFT_KEY);
+  if(!d)return;
+  Object.entries(d).forEach(([k,v])=>{
+    const idMap={first_name:'s_first',last_name:'s_last',other_names:'s_other',date_of_birth:'s_dob',gender:'s_gender',nationality:'s_nationality',place_of_birth:'s_pob',home_town:'s_hometown',religion:'s_religion',language_spoken:'s_language',phone:'s_phone',email:'s_email',address:'s_address',disability_notes:'s_disability',level_id:'s_level',class_id:'s_class',admission_date:'s_admdate',enrollment_date:'s_enroldate',father_name:'s_fname',father_phone:'s_fphone',father_email:'s_femail',father_occupation:'s_foccu',father_address:'s_faddr',mother_name:'s_mname',mother_phone:'s_mphone',mother_email:'s_memail',mother_occupation:'s_moccu',mother_address:'s_maddr',guardian_name:'s_gname',guardian_relationship:'s_grel',guardian_phone:'s_gphone',guardian_email:'s_gemail',guardian_address:'s_gaddr',emergency_contact:'s_ename',emergency_phone:'s_ephone',blood_group:'s_blood',health_insurance_provider:'s_insurer',health_insurance_number:'s_insno',allergies:'s_allergies',chronic_conditions:'s_chronic',medications:'s_meds',medical_info:'s_medic',previous_school_name:'s_prevschool',previous_class:'s_prevclass',reason_for_leaving:'s_prevreason'};
+    const el=document.getElementById(idMap[k]);
+    if(el&&v)el.value=v;
+  });
+  // Trigger class filter if level restored
+  if(d.level_id) filterClasses();
+  document.getElementById('draftBanner').style.display='none';
+  toast('Draft restored','s');
+}
+
+function clearDraft(){DraftManager.clear(DRAFT_KEY);document.getElementById('draftBanner').style.display='none';}
+
+function resetForm(){
+  if(!confirm('Reset all form fields? Unsaved data will be lost.'))return;
+  document.getElementById('admForm').reset();
+  DraftManager.clear(DRAFT_KEY);
+  goSection(0);
+  toast('Form reset','s');
+}
+
+function previewPhoto(input){
+  const f=input.files[0];if(!f)return;
+  if(f.size>2*1024*1024){toast('Photo must be under 2MB','e');input.value='';return;}
+  const r=new FileReader();r.onload=e=>{
+    document.getElementById('photoPreview').innerHTML=`<img src="${e.target.result}" style="max-width:120px;max-height:120px;border-radius:10px;margin:0 auto;display:block"><div style="font-size:11px;color:var(--t2);margin-top:6px">${f.name}</div>`;
+  };r.readAsDataURL(f);
+}
+function handlePhotoDrop(e){e.preventDefault();document.getElementById('photoDrop').classList.remove('drag');const f=e.dataTransfer.files[0];if(f){document.getElementById('s_photo').files=e.dataTransfer.files;previewPhoto(document.getElementById('s_photo'));}}
+
+function previewReport(input){
+  const f=input.files[0];if(!f)return;
+  if(f.size>5*1024*1024){toast('File must be under 5MB','e');input.value='';return;}
+  document.getElementById('reportPreview').innerHTML=`<div style="font-size:28px;margin-bottom:6px">${f.type.includes('pdf')?'📄':'🖼'}</div><div style="font-size:12px;color:var(--t1)">${f.name}</div><div style="font-size:11px;color:var(--t3);margin-top:3px">${(f.size/1024).toFixed(0)} KB</div>`;
+}
+function handleReportDrop(e){e.preventDefault();document.getElementById('reportDrop').classList.remove('drag');const f=e.dataTransfer.files[0];if(f){document.getElementById('s_report').files=e.dataTransfer.files;previewReport(document.getElementById('s_report'));}}
+
+// Wire draft auto-save on all inputs
+document.querySelectorAll('.form-inp').forEach(el=>{el.addEventListener('input',updateDraft);el.addEventListener('change',updateDraft);});
+
+init();
+</script>
+<style>
+@keyframes spin{to{transform:rotate(360deg)}}
+.section-card{display:block}
+</style>
+</body>
+</html>

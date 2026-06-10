@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SchoolERP — Sign In</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+    :root{
+      --bg0:#09080A;--bg1:#110F13;--bg2:#18161A;--bg3:#201D23;
+      --b0:#1A181D;--b1:#242028;--b2:#302C36;
+      --gold:#C8922A;--goldb:#E8A83C;--golddim:rgba(200,146,42,.14);--goldglow:rgba(200,146,42,.22);
+      --green:#2DBD8A;--greenb:#44D4A0;
+      --red:#E84545;--redb:#FF6B6B;--reddim:rgba(232,69,69,.12);
+      --t0:#F0EBE3;--t1:#BDB5A8;--t2:#7A7268;--t3:#4A4540;--t4:#302D2A;
+      --ff-d:'Fraunces',Georgia,serif;--ff-b:'DM Sans',-apple-system,sans-serif;
+    }
+    body{font-family:var(--ff-b);background:var(--bg0);color:var(--t0);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;-webkit-font-smoothing:antialiased;}
+    @keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .wrap{display:grid;grid-template-columns:1fr;width:100%;max-width:420px;background:var(--bg1);border:1px solid var(--b1);border-radius:20px;box-shadow:0 24px 80px rgba(0,0,0,.6);overflow:hidden;animation:fadeUp .4s ease-out;position:relative;z-index:1;}
+    body::before{content:'';position:fixed;width:700px;height:700px;background:radial-gradient(circle,rgba(200,146,42,.07),transparent 65%);top:-250px;right:-150px;pointer-events:none;}
+    body::after{content:'';position:fixed;width:500px;height:500px;background:radial-gradient(circle,rgba(58,142,232,.05),transparent 65%);bottom:-150px;left:-100px;pointer-events:none;}
+    .left{padding:50px 46px;display:flex;flex-direction:column;justify-content:center;}
+    .brand{display:flex;align-items:center;gap:12px;margin-bottom:38px;user-select:none;}
+    .brand-mark{width:42px;height:42px;background:linear-gradient(135deg,var(--gold),var(--goldb));border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:19px;color:var(--bg0);box-shadow:0 4px 16px var(--goldglow);flex-shrink:0;}
+    .brand-name{font-family:var(--ff-d);font-size:19px;font-weight:700;color:var(--t0);line-height:1;}
+    .brand-sub{font-size:10px;color:var(--t3);letter-spacing:.07em;text-transform:uppercase;margin-top:3px;}
+    h1{font-family:var(--ff-d);font-size:28px;font-weight:700;color:var(--t0);margin-bottom:6px;line-height:1.2;user-select:none;}
+    .sub{font-size:13.5px;color:var(--t2);margin-bottom:28px;}
+    .roles{display:flex;gap:7px;margin-bottom:26px;}
+    .role{flex:1;padding:8px 4px;background:var(--bg3);border:1px solid var(--b2);border-radius:8px;font-size:11.5px;color:var(--t2);text-align:center;cursor:pointer;transition:all .18s ease-out;font-weight:500;user-select:none;}
+    .role:hover,.role.active{border-color:var(--goldb);color:var(--goldb);background:var(--golddim);}
+    .divider{display:flex;align-items:center;gap:10px;margin:18px 0;color:var(--t3);font-size:11px;user-select:none;}
+    .divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--b1);}
+    .lbl{display:block;font-size:11px;font-weight:600;color:var(--t2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:7px;}
+    .grp{margin-bottom:16px;position:relative;}
+    .inp{width:100%;background:var(--bg2);border:1px solid var(--b2);border-radius:9px;padding:11px 15px;color:var(--t0);font-family:var(--ff-b);font-size:14px;transition:border-color .18s,box-shadow .18s;outline:none;}
+    .inp::placeholder{color:var(--t4);}
+    .inp:focus{border-color:var(--goldb);box-shadow:0 0 0 3px var(--golddim);}
+    .eye{position:absolute;right:13px;top:50%;transform:translateY(-50%);color:var(--t3);font-size:13px;cursor:pointer;background:none;border:none;padding:0;line-height:1;user-select:none;}
+    .btn{width:100%;padding:12px;background:linear-gradient(135deg,var(--gold),var(--goldb));border:none;border-radius:9px;color:var(--bg0);font-weight:700;font-size:14px;font-family:var(--ff-b);cursor:pointer;transition:all .18s;box-shadow:0 4px 16px var(--goldglow);display:flex;align-items:center;justify-content:center;gap:8px;margin-top:4px;user-select:none;}
+    .btn:hover{transform:translateY(-1px);box-shadow:0 6px 24px var(--goldglow);}
+    .btn:disabled{opacity:.5;cursor:not-allowed;transform:none;}
+    .spin{width:14px;height:14px;border:2px solid rgba(0,0,0,.3);border-top-color:transparent;border-radius:50%;animation:spin .7s linear infinite;}
+    .error-box{background:var(--reddim);border:1px solid var(--red);border-radius:8px;padding:9px 13px;font-size:12.5px;color:var(--redb);margin-bottom:14px;}
+    @media(max-width:640px){.wrap{grid-template-columns:1fr;}}
+    .hint{text-align:center;font-size:11px;color:var(--t3);margin-top:14px;user-select:none;}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="left">
+    <div class="brand">
+      <div class="brand-mark">🎓</div>
+      <div><div class="brand-name">SchoolERP</div><div class="brand-sub">Academic Management Platform</div></div>
+    </div>
+    <h1>Welcome back.</h1>
+    <p class="sub">Sign in to manage your school with confidence.</p>
+
+    <p style="font-size:11px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;">Quick Access</p>
+    <div class="roles">
+      <div class="role active" data-role="admin" onclick="fillRole('admin')">👑 Admin</div>
+      <div class="role" data-role="teacher" onclick="fillRole('teacher')">📚 Teacher</div>
+      <div class="role" data-role="finance" onclick="fillRole('finance')">💼 Finance</div>
+    </div>
+
+    <div class="divider">or enter credentials</div>
+
+    <div id="errBox" class="error-box" style="display:none"></div>
+
+    <div class="grp">
+      <label class="lbl">Username</label>
+      <input class="inp" id="username" type="text" placeholder="Enter username" autocomplete="username" value="admin">
+    </div>
+    <div class="grp">
+      <label class="lbl">Password</label>
+      <input class="inp" id="password" type="password" placeholder="Enter password" autocomplete="current-password" value="admin123" style="padding-right:42px">
+      <button class="eye" id="eyeBtn" onclick="togglePw()" type="button">👁</button>
+    </div>
+
+    <button class="btn" id="loginBtn" onclick="doLogin()">Sign In →</button>
+    <p class="hint">Click a role above to auto-fill demo credentials</p>
+  </div>
+
+</div>
+
+<script>
+const CREDS = {admin:{u:'admin',p:'admin123'},teacher:{u:'teacher',p:'teacher123'},finance:{u:'finance',p:'finance123'}};
+let showPw = false;
+
+function fillRole(role) {
+  document.querySelectorAll('.role').forEach(r => r.classList.remove('active'));
+  document.querySelector(`[data-role="${role}"]`).classList.add('active');
+  document.getElementById('username').value = CREDS[role].u;
+  document.getElementById('password').value = CREDS[role].p;
+  document.getElementById('errBox').style.display = 'none';
+}
+
+function togglePw() {
+  showPw = !showPw;
+  document.getElementById('password').type = showPw ? 'text' : 'password';
+  document.getElementById('eyeBtn').textContent = showPw ? '🙈' : '👁';
+}
+
+function showErr(msg) {
+  const b = document.getElementById('errBox');
+  b.textContent = msg;
+  b.style.display = 'block';
+}
+
+document.addEventListener('keydown', e => { if(e.key === 'Enter') doLogin(); });
+
+async function doLogin() {
+  const identifier = document.getElementById('username').value.trim();
+  const password = document.getElementById('password').value;
+  const btn = document.getElementById('loginBtn');
+  if (!identifier || !password) { showErr('Please enter username and password.'); return; }
+  document.getElementById('errBox').style.display = 'none';
+  btn.disabled = true;
+  btn.innerHTML = '<div class="spin"></div> Signing in…';
+  try {
+    const resp = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({identifier, password})
+    });
+    const data = await resp.json();
+    if (resp.ok) {
+      localStorage.setItem('token', data.token);
+      localStorage.setItem('user', JSON.stringify(data.user));
+      window.location.href = data.redirectTo || '/';
+    } else {
+      showErr(data.error || 'Login failed. Please check your credentials.');
+      btn.disabled = false;
+      btn.innerHTML = 'Sign In →';
+    }
+  } catch (err) {
+    showErr('Network error. Please check your connection.');
+    btn.disabled = false;
+    btn.innerHTML = 'Sign In →';
+  }
+}
+</script>
+</body>
+</html>

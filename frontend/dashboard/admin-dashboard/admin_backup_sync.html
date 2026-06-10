@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>SchoolERP — Backup &amp; Sync</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/frontend/dashboard/css/admin_dashboard.css">
+  <style>
+    .status-card{background:var(--bg1);border:1px solid var(--b1);border-radius:14px;padding:20px 22px;margin-bottom:13px;}
+    .status-dot{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:6px;}
+    .status-online{background:var(--greenb);box-shadow:0 0 6px var(--green);}
+    .status-offline{background:var(--redb);}
+    .status-idle{background:var(--amber);}
+    .backup-item{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--b0);}
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-wrap">
+    <div class="topbar">
+      <span class="tb-title">Backup &amp; Sync</span>
+      <span class="tb-date" id="todayDate"></span>
+      <div class="user-pill" id="topbarUser"></div>
+    </div>
+    <div class="main-content">
+      <div style="margin-bottom:22px"><div class="pg-title">Backup &amp; Data Sync</div><div class="pg-desc">Manage data backups and synchronisation between local and online servers</div></div>
+
+      <div class="g2">
+        <!-- Backup Panel -->
+        <div>
+          <div class="status-card">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+              <div><div style="font-family:var(--ff-d);font-size:17px;font-weight:700;color:var(--t0)">💾 Data Backup</div><div style="font-size:12px;color:var(--t2);margin-top:3px" id="lastBackup">Checking…</div></div>
+              <button class="btn btn-gold" onclick="runBackup()" id="backupBtn">Run Backup Now</button>
+            </div>
+            <div id="backupStats" style="display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:14px"></div>
+            <div id="backupLog" style="max-height:200px;overflow-y:auto"></div>
+          </div>
+          <!-- Backup list -->
+          <div class="panel fu" style="animation-delay:60ms">
+            <div class="panel-head"><div class="panel-title">Backup History</div><div class="panel-sub" id="backupCount">Loading…</div></div>
+            <div style="padding:6px 16px 12px" id="backupList"></div>
+          </div>
+        </div>
+
+        <!-- Sync Panel -->
+        <div>
+          <div class="status-card">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+              <div><div style="font-family:var(--ff-d);font-size:17px;font-weight:700;color:var(--t0)">🔄 Data Sync</div><div style="font-size:12px;color:var(--t2);margin-top:3px" id="syncStatus">Checking sync status…</div></div>
+              <button class="btn btn-ghost" onclick="triggerSync()" id="syncBtn">Sync Now</button>
+            </div>
+            <div id="syncDetails" style="font-size:13px;color:var(--t1);margin-bottom:14px"></div>
+            <div style="background:var(--bg2);border-radius:8px;padding:12px;font-size:12px;color:var(--t2);line-height:1.65">
+              <strong style="color:var(--t0)">Configure sync:</strong> Set <code style="background:var(--bg4);padding:1px 5px;border-radius:3px">SYNC_ENABLED=true</code> and <code style="background:var(--bg4);padding:1px 5px;border-radius:3px">SYNC_REMOTE_URL</code> in your <code style="background:var(--bg4);padding:1px 5px;border-radius:3px">.env</code> file.<br>
+              Sync uses <strong>HMAC-SHA256</strong> signature verification for security.
+            </div>
+          </div>
+          <!-- Sync log -->
+          <div class="panel fu" style="animation-delay:80ms">
+            <div class="panel-head"><div class="panel-title">Sync Log</div></div>
+            <div style="padding:6px 16px 12px" id="syncLog"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="toast-ctr" id="toastCtr"></div>
+<script src="/js/utils.js"></script>
+<script>
+if(!authGuard(['admin'])){}
+renderSidebar('backup_sync');
+document.getElementById('todayDate').textContent=new Date().toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+
+async function loadBackups(){
+  try{
+    const backups=await _get('/api/admin/backup/list');
+    document.getElementById('backupCount').textContent=backups.length+' backups stored';
+    document.getElementById('lastBackup').textContent=backups.length?'Last backup: '+fmtDate(backups[0].createdAt):'No backups yet';
+    document.getElementById('backupStats').innerHTML=[
+      {lbl:'Total Backups',val:backups.length,col:'var(--blue)'},
+      {lbl:'Latest Size',val:backups[0]?(backups[0].sizeKb||0)+'KB':'—',col:'var(--goldb)'},
+      {lbl:'Total Size',val:backups.reduce((a,b)=>a+(b.sizeKb||0),0)+'KB',col:'var(--greenb)'},
+    ].map(s=>`<div style="background:var(--bg2);border-radius:8px;padding:10px;text-align:center"><div style="font-family:var(--ff-d);font-size:18px;font-weight:700;color:${s.col}">${s.val}</div><div style="font-size:10px;color:var(--t3);margin-top:3px">${s.lbl}</div></div>`).join('');
+    document.getElementById('backupList').innerHTML=backups.length?backups.slice(0,10).map(b=>`
+      <div class="backup-item">
+        <div style="font-size:15px">💾</div>
+        <div style="flex:1"><div style="font-size:12.5px;font-weight:600;color:var(--t0)">${b.filename}</div><div style="font-size:11px;color:var(--t2)">${b.sizeKb||0} KB · ${fmtDate(b.createdAt)}</div></div>
+        <a href="/api/admin/backup/download/${b.filename}" class="btn btn-ghost" style="font-size:11px">⬇ Download</a>
+      </div>`).join(''):'<div style="text-align:center;padding:24px;color:var(--t3)">No backups yet. Run your first backup above.</div>';
+  }catch(e){toast('Failed to load backups: '+e.message,'e');}
+}
+
+async function loadSyncStatus(){
+  try{
+    const status=await _get('/api/sync/status');
+    const dot=`<span class="status-dot ${status.enabled&&status.status==='success'?'status-online':status.status==='syncing'?'status-idle':'status-offline'}"></span>`;
+    document.getElementById('syncStatus').innerHTML=dot+(status.enabled?`Enabled · ${status.status}·${status.remoteUrl?` Remote: ${status.remoteUrl}`:' Configure SYNC_REMOTE_URL'}`:' Disabled — enable in .env');
+    document.getElementById('syncDetails').innerHTML=`
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div><div style="font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px">Last Sync</div><div style="font-weight:600;color:var(--t0)">${status.lastSync?fmtDate(status.lastSync):'Never'}</div></div>
+        <div><div style="font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px">Interval</div><div style="font-weight:600;color:var(--t0)">${status.intervalMinutes} minutes</div></div>
+      </div>`;
+    document.getElementById('syncLog').innerHTML=status.logs?.length?status.logs.slice(0,5).map(l=>`
+      <div class="backup-item">
+        <span class="status-dot ${l.status==='success'?'status-online':'status-offline'}"></span>
+        <div style="flex:1"><div style="font-size:12px;font-weight:600;color:var(--t0);text-transform:capitalize">${l.table_name}</div><div style="font-size:11px;color:var(--t2)">${fmtDate(l.created_at)}</div></div>
+        <span class="badge ${l.status==='success'?'bg-g':'bg-r'}">${l.status}</span>
+      </div>`).join(''):'<div style="text-align:center;padding:20px;color:var(--t3)">No sync history</div>';
+  }catch(e){document.getElementById('syncStatus').textContent='Sync status unavailable';}
+}
+
+async function runBackup(){
+  const btn=document.getElementById('backupBtn');
+  btn.disabled=true;btn.textContent='Running…';
+  try{
+    const r=await _post('/api/admin/backup/run',{});
+    toast(`Backup complete — ${r.filename} (${r.sizeKb}KB)`,'s');
+    await loadBackups();
+  }catch(e){toast('Backup failed: '+e.message,'e');}
+  finally{btn.disabled=false;btn.textContent='Run Backup Now';}
+}
+
+async function triggerSync(){
+  const btn=document.getElementById('syncBtn');
+  btn.disabled=true;btn.textContent='Syncing…';
+  try{
+    const r=await _post('/api/sync/trigger',{});
+    toast(r.message,'s');
+    await loadSyncStatus();
+  }catch(e){toast('Sync failed: '+e.message,'e');}
+  finally{btn.disabled=false;btn.textContent='Sync Now';}
+}
+
+loadBackups();loadSyncStatus();
+</script>
+</body>
+</html>

@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>SchoolERP — Announcements</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/frontend/dashboard/css/admin_dashboard.css">
+  <style>
+    .ann{background:var(--bg1);border:1px solid var(--b1);border-radius:13px;padding:16px 18px;margin-bottom:10px;transition:border-color .18s;animation:fadeUp .3s ease-out both;}
+    .ann:hover{border-color:var(--b2);}
+    .ann.pinned{border-left:3px solid var(--goldb);}
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-wrap">
+    <div class="topbar">
+      <span class="tb-title">Announcements</span>
+      <span class="tb-date" id="todayDate"></span>
+      <div class="user-pill" id="topbarUser"></div>
+    </div>
+    <div class="main-content">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:13px;margin-bottom:20px">
+        <div><div class="pg-title">Announcements</div><div class="pg-desc">School-wide notices and communications</div></div>
+        <button class="btn btn-gold" onclick="openCreate()">📢 Post Announcement</button>
+      </div>
+
+      <div class="tabs" id="filterTabs">
+        <div class="tab active" onclick="setFilter('all',this)">All</div>
+        <div class="tab" onclick="setFilter('academic',this)">Academic</div>
+        <div class="tab" onclick="setFilter('general',this)">General</div>
+        <div class="tab" onclick="setFilter('finance',this)">Finance</div>
+        <div class="tab" onclick="setFilter('staff',this)">Staff</div>
+      </div>
+
+      <div id="annList"><div style="text-align:center;padding:40px;color:var(--t3)">Loading…</div></div>
+    </div>
+  </div>
+</div>
+<div id="globalModal" class="modal-ov" style="display:none"></div>
+<div class="toast-ctr" id="toastCtr"></div>
+<script src="/js/utils.js"></script>
+<script>
+if (!authGuard(['admin'])) {}
+renderSidebar('announcements');
+document.getElementById('todayDate').textContent = new Date().toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+
+let all = [], currentFilter = 'all';
+
+async function load() {
+  try {
+    all = await _get('/api/announcements/admin/all');
+    render();
+  } catch(e) {
+    // Fallback to regular endpoint
+    try { all = await _get('/api/announcements'); render(); }
+    catch(e2) { toast('Failed to load: '+e2.message,'e'); }
+  }
+}
+
+function setFilter(f, el) {
+  currentFilter = f;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  render();
+}
+
+function render() {
+  const visible = currentFilter === 'all' ? all : all.filter(a=>a.category===currentFilter);
+  document.getElementById('annList').innerHTML = visible.length ? visible.map((a,i)=>`
+    <div class="ann${a.is_pinned?' pinned':''}" style="animation-delay:${i*40}ms">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:7px">
+        <div>
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:5px">
+            ${a.is_pinned?'<span style="color:var(--goldb);font-size:12px">📌</span>':''}
+            <div style="font-size:13.5px;font-weight:700;color:var(--t0)">${a.title}</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            ${priBadge(a.priority)}
+            <span class="badge bg-b">${a.category||'general'}</span>
+            <span style="font-size:11px;color:var(--t3)">📅 ${fmtDate(a.created_at)}</span>
+            <span style="font-size:11px;color:var(--t3)">👤 ${a.first_name||''} ${a.last_name||''}</span>
+            <span class="badge ${a.status==='published'?'bg-g':'bg-a'}">${a.status||'published'}</span>
+          </div>
+        </div>
+        <div style="display:flex;gap:5px;flex-shrink:0">
+          <button class="btn-ic" onclick="togglePin(${a.id},${a.is_pinned?0:1})" title="${a.is_pinned?'Unpin':'Pin'}">📌</button>
+          <button class="btn-ic" onclick='editAnn(${JSON.stringify(a).replace(/'/g,"&#39;")})' title="Edit">✏️</button>
+          <button class="btn-ic" onclick="delAnn(${a.id})" title="Delete" style="color:var(--redb)">🗑</button>
+        </div>
+      </div>
+      <div style="font-size:12.5px;color:var(--t1);line-height:1.6">${a.description}</div>
+      ${a.content?`<div style="font-size:12px;color:var(--t2);margin-top:6px;padding-top:6px;border-top:1px solid var(--b0)">${a.content}</div>`:''}
+    </div>`).join('') :
+    `<div style="text-align:center;padding:60px;color:var(--t3)"><div style="font-size:32px;margin-bottom:12px">📭</div>No ${currentFilter} announcements</div>`;
+}
+
+async function togglePin(id, pinVal) {
+  try {
+    await fetch(`/api/announcements/${id}/pin`, {method:'PATCH',headers:{'Content-Type':'application/json','Authorization':'Bearer '+getToken()},body:JSON.stringify({is_pinned:pinVal})});
+    await load(); toast(pinVal?'Pinned':'Unpinned','s');
+  } catch(e) { toast('Failed','e'); }
+}
+
+async function delAnn(id) {
+  if (!confirm('Delete this announcement?')) return;
+  try { await _del('/api/announcements/'+id); toast('Deleted','e'); await load(); }
+  catch(e) { toast('Failed: '+e.message,'e'); }
+}
+
+function openCreate() {
+  showModal(`<div class="modal-box">
+    <div class="modal-hd"><span class="modal-title">Post Announcement</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+    <div class="modal-bd">
+      <div class="form-grp"><label class="form-lbl">Title</label><input class="form-inp" id="nTitle" placeholder="Announcement title"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-bottom:15px">
+        <div><label class="form-lbl">Category</label>
+          <select class="form-inp" id="nCat" style="padding:10px 13px">
+            ${['general','academic','finance','staff'].map(c=>`<option value="${c}">${c}</option>`).join('')}
+          </select></div>
+        <div><label class="form-lbl">Priority</label>
+          <select class="form-inp" id="nPri" style="padding:10px 13px">
+            <option value="medium">Medium</option><option value="high">High</option><option value="low">Low</option>
+          </select></div>
+      </div>
+      <div class="form-grp"><label class="form-lbl">Description</label><textarea class="form-inp" id="nDesc" rows="3" placeholder="Brief summary of the announcement" style="resize:vertical"></textarea></div>
+      <div class="form-grp" style="margin:0"><label class="form-lbl">Full Content (optional)</label><textarea class="form-inp" id="nContent" rows="3" placeholder="Additional details…" style="resize:vertical"></textarea></div>
+    </div>
+    <div class="modal-ft">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-gold" onclick="submitCreate()">📢 Post Now</button>
+    </div>
+  </div>`);
+}
+
+async function submitCreate() {
+  const title = document.getElementById('nTitle').value.trim();
+  const description = document.getElementById('nDesc').value.trim();
+  if (!title || !description) { toast('Title and description are required','e'); return; }
+  const data = {title,description,category:document.getElementById('nCat').value,priority:document.getElementById('nPri').value,content:document.getElementById('nContent').value.trim()||'',status:'published'};
+  try { await _post('/api/announcements',data); DraftManager.clear('announcement_new'); closeModal(); toast('Announcement posted','s'); UndoBar.show('Announcement posted',()=>toast('Use the delete button to undo','i'),5000); await load(); }
+  catch(e) { toast('Failed: '+e.message,'e'); }
+}
+
+function editAnn(a) {
+  showModal(`<div class="modal-box">
+    <div class="modal-hd"><span class="modal-title">Edit Announcement</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+    <div class="modal-bd">
+      <div class="form-grp"><label class="form-lbl">Title</label><input class="form-inp" id="eTitle" value="${a.title||''}"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-bottom:15px">
+        <div><label class="form-lbl">Category</label>
+          <select class="form-inp" id="eCat" style="padding:10px 13px">
+            ${['general','academic','finance','staff'].map(c=>`<option value="${c}" ${c===a.category?'selected':''}>${c}</option>`).join('')}
+          </select></div>
+        <div><label class="form-lbl">Priority</label>
+          <select class="form-inp" id="ePri" style="padding:10px 13px">
+            ${['high','medium','low'].map(p=>`<option value="${p}" ${p===a.priority?'selected':''}>${p}</option>`).join('')}
+          </select></div>
+      </div>
+      <div class="form-grp"><label class="form-lbl">Description</label><textarea class="form-inp" id="eDesc" rows="3" style="resize:vertical">${a.description||''}</textarea></div>
+      <div class="form-grp" style="margin:0"><label class="form-lbl">Content</label><textarea class="form-inp" id="eContent" rows="2" style="resize:vertical">${a.content||''}</textarea></div>
+    </div>
+    <div class="modal-ft">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-gold" onclick="saveEdit(${a.id})">Save Changes</button>
+    </div>
+  </div>`);
+}
+
+async function saveEdit(id) {
+  const data = {title:document.getElementById('eTitle').value,description:document.getElementById('eDesc').value,category:document.getElementById('eCat').value,priority:document.getElementById('ePri').value,content:document.getElementById('eContent').value};
+  try { await _put('/api/announcements/'+id,data); closeModal(); toast('Updated','s'); await load(); }
+  catch(e) { toast('Failed: '+e.message,'e'); }
+}
+
+load();
+</script>
+</body>
+</html>

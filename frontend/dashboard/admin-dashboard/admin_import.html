@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>SchoolERP — Import Students</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/frontend/dashboard/css/admin_dashboard.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <style>
+    .drop-zone{border:2px dashed var(--b2);border-radius:12px;padding:48px 24px;text-align:center;cursor:pointer;transition:all .25s;background:var(--bg2);}
+    .drop-zone:hover,.drop-zone.drag-over{border-color:var(--goldb);background:var(--golddim);}
+    .preview-table{width:100%;border-collapse:collapse;font-size:12px;}
+    .preview-table th{background:var(--bg0);color:var(--t3);font-size:10px;text-transform:uppercase;letter-spacing:.05em;padding:7px 10px;text-align:left;border-bottom:1px solid var(--b1);}
+    .preview-table td{padding:7px 10px;border-bottom:1px solid var(--b0);color:var(--t1);}
+    .preview-table tr:hover td{background:var(--bg2);}
+    .status-dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:5px;}
+    .prog-bar-import{height:6px;background:var(--bg4);border-radius:99px;overflow:hidden;margin:8px 0;}
+    .prog-fill-import{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--gold),var(--goldb));transition:width .3s ease-out;}
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-wrap">
+    <div class="topbar">
+      <span class="tb-title">Import Students</span>
+      <a href="/frontend/dashboard/admin-dashboard/admin_students.html" class="btn btn-ghost" style="font-size:11px">← Back to Students</a>
+      <div style="flex:1"></div>
+      <div class="user-pill" id="topbarUser"></div>
+    </div>
+    <div class="main-content">
+      <div style="margin-bottom:22px">
+        <div class="pg-title">Bulk Student Import</div>
+        <div class="pg-desc">Upload a CSV file or paste data to enroll multiple students at once</div>
+      </div>
+
+      <!-- Steps -->
+      <div style="display:flex;gap:0;margin-bottom:24px" id="stepBar">
+        <div id="step1" style="flex:1;padding:10px 16px;background:var(--golddim);border:1px solid var(--goldb);border-right:none;border-radius:8px 0 0 8px"><div style="font-size:11.5px;font-weight:700;color:var(--goldb)">1. Upload CSV</div></div>
+        <div id="step2" style="flex:1;padding:10px 16px;background:var(--bg1);border:1px solid var(--b1);border-right:none;"><div style="font-size:11.5px;font-weight:700;color:var(--t3)">2. Preview Data</div></div>
+        <div id="step3" style="flex:1;padding:10px 16px;background:var(--bg1);border:1px solid var(--b1);border-radius:0 8px 8px 0"><div style="font-size:11.5px;font-weight:700;color:var(--t3)">3. Import</div></div>
+      </div>
+
+      <!-- Step 1: Upload -->
+      <div id="step1Panel">
+        <div class="panel fu">
+          <div class="panel-head"><div class="panel-title">Upload CSV File</div></div>
+          <div style="padding:20px">
+            <div class="drop-zone" id="dropZone" onclick="document.getElementById('csvFile').click()">
+              <div style="font-size:32px;margin-bottom:12px">📂</div>
+              <div style="font-size:14px;font-weight:600;color:var(--t0);margin-bottom:6px">Drop CSV file here or click to browse</div>
+              <div style="font-size:12.5px;color:var(--t2)">Supports .xlsx, .xls, .csv files · Max 1000 students per import</div>
+              <input type="file" id="csvFile" accept=".xlsx,.xls,.csv" style="display:none" onchange="handleFile(this.files[0])">
+            </div>
+            <div style="margin:20px 0;display:flex;align-items:center;gap:10px;color:var(--t3);font-size:12px"><div style="flex:1;height:1px;background:var(--b1)"></div>or paste CSV data<div style="flex:1;height:1px;background:var(--b1)"></div></div>
+            <textarea id="csvPaste" class="form-inp" rows="5" placeholder="first_name,last_name,gender,class_name,guardian_name,guardian_phone&#10;Amara,Osei,female,Basic1,Mrs Osei,024400001&#10;Kwame,Mensah,male,Basic2,Mr Mensah,024400002" style="font-family:monospace;font-size:12px;resize:vertical"></textarea>
+            <div style="display:flex;gap:10px;margin-top:14px;justify-content:flex-end">
+              <button class="btn btn-ghost" onclick="loadTemplate()">⬇ Download .xlsx Template</button>
+              <button class="btn btn-gold" onclick="parseCSV()">Preview Data →</button>
+            </div>
+          </div>
+        </div>
+        <div class="panel fu" style="margin-top:14px;animation-delay:60ms">
+          <div class="panel-head"><div class="panel-title">Required CSV Format</div></div>
+          <div style="padding:16px">
+            <div class="dt-wrap"><table class="dt">
+              <thead><tr><th>Column</th><th>Required</th><th>Example</th><th>Notes</th></tr></thead>
+              <tbody>
+                <tr><td style="font-family:monospace;color:var(--goldb);font-size:11.5px">first_name</td><td>✅ Yes</td><td style="font-family:monospace;font-size:11.5px;color:var(--t2)">Amara</td><td style="font-size:12px;color:var(--t2)">Student first name</td></tr>
+                <tr><td style="font-family:monospace;color:var(--goldb);font-size:11.5px">last_name</td><td>✅ Yes</td><td style="font-family:monospace;font-size:11.5px;color:var(--t2)">Osei</td><td style="font-size:12px;color:var(--t2)">Student last name</td></tr>
+                <tr><td style="font-family:monospace;color:var(--goldb);font-size:11.5px">gender</td><td>✅ Yes</td><td style="font-family:monospace;font-size:11.5px;color:var(--t2)">female</td><td style="font-size:12px;color:var(--t2)">male or female</td></tr>
+                <tr><td style="font-family:monospace;color:var(--goldb);font-size:11.5px">class_name</td><td>✅ Yes</td><td style="font-family:monospace;font-size:11.5px;color:var(--t2)">Basic1</td><td style="font-size:12px;color:var(--t2)">Must match existing class name</td></tr>
+                <tr><td style="font-family:monospace;color:var(--goldb);font-size:11.5px">date_of_birth</td><td>Optional</td><td style="font-family:monospace;font-size:11.5px;color:var(--t2)">2010-03-15</td><td style="font-size:12px;color:var(--t2)">YYYY-MM-DD format</td></tr>
+                <tr><td style="font-family:monospace;color:var(--goldb);font-size:11.5px">guardian_name</td><td>Optional</td><td style="font-family:monospace;font-size:11.5px;color:var(--t2)">Mrs Osei</td><td style="font-size:12px;color:var(--t2)">Parent/guardian full name</td></tr>
+                <tr><td style="font-family:monospace;color:var(--goldb);font-size:11.5px">guardian_phone</td><td>Optional</td><td style="font-family:monospace;font-size:11.5px;color:var(--t2)">0244100001</td><td style="font-size:12px;color:var(--t2)">10-digit phone number</td></tr>
+                <tr><td style="font-family:monospace;color:var(--goldb);font-size:11.5px">email</td><td>Optional</td><td style="font-family:monospace;font-size:11.5px;color:var(--t2)">amara@school.edu.gh</td><td style="font-size:12px;color:var(--t2)">Student email</td></tr>
+                <tr><td style="font-family:monospace;color:var(--goldb);font-size:11.5px">phone</td><td>Optional</td><td style="font-family:monospace;font-size:11.5px;color:var(--t2)">0244200002</td><td style="font-size:12px;color:var(--t2)">Student phone</td></tr>
+                <tr><td style="font-family:monospace;color:var(--goldb);font-size:11.5px">blood_group</td><td>Optional</td><td style="font-family:monospace;font-size:11.5px;color:var(--t2)">O+</td><td style="font-size:12px;color:var(--t2)">A+, B+, O+, AB+, etc.</td></tr>
+                  <td style="font-family:monospace;color:var(--goldb);font-size:11.5px">${col}</td>
+                  <td>${req}</td><td style="font-family:monospace;font-size:11.5px;color:var(--t2)">${ex}</td>
+                  <td style="font-size:12px;color:var(--t2)">${note}</td>
+                </tr>`).join('')}
+              </tbody>
+            </table></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 2: Preview -->
+      <div id="step2Panel" style="display:none">
+        <div class="panel fu">
+          <div class="panel-head">
+            <div><div class="panel-title">Data Preview</div><div class="panel-sub" id="previewSub">0 rows to import</div></div>
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-ghost" onclick="showStep(1)">← Back</button>
+              <button class="btn btn-gold" onclick="startImport()">Import All →</button>
+            </div>
+          </div>
+          <div class="dt-wrap" style="max-height:450px;overflow-y:auto" id="previewTable"></div>
+        </div>
+      </div>
+
+      <!-- Step 3: Importing -->
+      <div id="step3Panel" style="display:none">
+        <div class="panel fu" style="padding:30px">
+          <div style="text-align:center;margin-bottom:24px">
+            <div style="font-size:36px;margin-bottom:12px" id="importEmoji">⏳</div>
+            <div style="font-family:var(--ff-d);font-size:20px;font-weight:700;color:var(--t0);margin-bottom:6px" id="importTitle">Importing students…</div>
+            <div style="font-size:13px;color:var(--t2)" id="importSub">Please wait</div>
+          </div>
+          <div class="prog-bar-import"><div class="prog-fill-import" id="importProg" style="width:0%"></div></div>
+          <div id="importLog" style="margin-top:16px;max-height:280px;overflow-y:auto;font-size:12px;font-family:monospace;background:var(--bg0);border-radius:8px;padding:12px;line-height:1.7"></div>
+          <div id="importActions" style="display:none;margin-top:18px;display:flex;gap:10px;justify-content:center">
+            <a href="/frontend/dashboard/admin-dashboard/admin_students.html" class="btn btn-gold">View Students →</a>
+            <button class="btn btn-ghost" onclick="showStep(1)">Import More</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="toast-ctr" id="toastCtr"></div>
+<script src="/js/utils.js"></script>
+<script>
+if(!authGuard(['admin'])){}
+renderSidebar('import');
+
+let parsedRows=[], classes=[];
+
+async function init(){ classes=await _get('/api/classes'); }
+init();
+
+// Drag and drop
+const dz=document.getElementById('dropZone');
+dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('drag-over');});
+dz.addEventListener('dragleave',()=>dz.classList.remove('drag-over'));
+dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('drag-over');if(e.dataTransfer.files[0])handleFile(e.dataTransfer.files[0]);});
+
+function handleFile(file){
+  const ext = file.name.split('.').pop().toLowerCase();
+  if (ext === 'xlsx' || ext === 'xls') {
+    // Excel file — use SheetJS
+    const reader = new FileReader();
+    reader.onload = e => {
+      try {
+        const wb = XLSX.read(e.target.result, {type:'binary'});
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        const csv = XLSX.utils.sheet_to_csv(ws);
+        document.getElementById('csvPaste').value = csv;
+        parseCSV();
+        toast('Excel file loaded — ' + file.name, 's');
+      } catch(err) {
+        toast('Failed to read Excel file: ' + err.message, 'e');
+      }
+    };
+    reader.readAsBinaryString(file);
+  } else {
+    // CSV fallback
+    const reader = new FileReader();
+    reader.onload = e => { document.getElementById('csvPaste').value = e.target.result; parseCSV(); };
+    reader.readAsText(file);
+  }
+}
+
+function parseCSV(){
+  const raw=document.getElementById('csvPaste').value.trim();
+  if(!raw){toast('Please paste CSV data or upload a file','e');return;}
+  const lines=raw.split('\n').map(l=>l.trim()).filter(Boolean);
+  if(lines.length<2){toast('CSV needs a header row and at least one data row','e');return;}
+  const headers=lines[0].split(',').map(h=>h.trim().toLowerCase().replace(/['"]/g,''));
+  const rows=lines.slice(1).map((line,i)=>{
+    const vals=line.split(',').map(v=>v.trim().replace(/^["']|["']$/g,''));
+    const row={};
+    headers.forEach((h,j)=>{row[h]=vals[j]||'';});
+    row._line=i+2;
+    row._valid=row.first_name&&row.last_name&&row.gender&&row.class_name;
+    row._class=classes.find(c=>c.name.toLowerCase()===row.class_name?.toLowerCase());
+    row._error=!row.first_name?'Missing first_name':!row.last_name?'Missing last_name':!row.gender?'Missing gender':!row.class_name?'Missing class_name':!row._class?'Class "'+row.class_name+'" not found':'';
+    return row;
+  });
+  parsedRows=rows;
+  const valid=rows.filter(r=>r._valid&&!r._error).length;
+  const invalid=rows.length-valid;
+  document.getElementById('previewSub').textContent=`${rows.length} rows · ${valid} valid · ${invalid} with errors`;
+  document.getElementById('previewTable').innerHTML=`<table class="preview-table">
+    <thead><tr><th>#</th><th>Name</th><th>Gender</th><th>Class</th><th>Guardian</th><th>Status</th></tr></thead>
+    <tbody>${rows.map(r=>`<tr>
+      <td style="color:var(--t3)">${r._line}</td>
+      <td style="color:${r._error?'var(--redb)':'var(--t0)'};font-weight:600">${r.first_name||'?'} ${r.last_name||'?'}</td>
+      <td style="text-transform:capitalize">${r.gender||'—'}</td>
+      <td>${r.class_name||'—'} ${r._class?'<span style="color:var(--greenb);font-size:10px">✓</span>':'<span style="color:var(--redb);font-size:10px">✗</span>'}</td>
+      <td style="font-size:11px;color:var(--t2)">${r.guardian_name||'—'}</td>
+      <td>${r._error?`<span style="color:var(--redb);font-size:10.5px">⚠ ${r._error}</span>`:'<span style="color:var(--greenb);font-size:10.5px">✓ Ready</span>'}</td>
+    </tr>`).join('')}
+    </tbody>
+  </table>`;
+  showStep(2);
+}
+
+function showStep(n){
+  [1,2,3].forEach(i=>{
+    document.getElementById('step'+i+'Panel').style.display=i===n?'block':'none';
+    const el=document.getElementById('step'+i);
+    el.style.background=i===n?'var(--golddim)':'var(--bg1)';
+    el.style.borderColor=i===n?'var(--goldb)':'var(--b1)';
+    el.querySelector('div').style.color=i===n?'var(--goldb)':'var(--t3)';
+  });
+}
+
+async function startImport(){
+  const validRows=parsedRows.filter(r=>r._valid&&!r._error);
+  if(!validRows.length){toast('No valid rows to import','e');return;}
+  showStep(3);
+  const filename = document.getElementById('csvFile')?.files[0]?.name || 'import.csv';
+  const log=document.getElementById('importLog');
+  let ok=0,fail=0;
+  document.getElementById('importTitle').textContent='Importing '+validRows.length+' students…';
+  document.getElementById('importActions').style.display='none';
+  for(let i=0;i<validRows.length;i++){
+    const row=validRows[i];
+    const pct=Math.round((i/validRows.length)*100);
+    document.getElementById('importProg').style.width=pct+'%';
+    document.getElementById('importSub').textContent=`${i+1} of ${validRows.length} — ${row.first_name} ${row.last_name}`;
+    try{
+      const data={first_name:row.first_name,last_name:row.last_name,gender:row.gender||'male',class_id:row._class.id,date_of_birth:row.date_of_birth||null,guardian_name:row.guardian_name||null,guardian_phone:row.guardian_phone||null,phone:row.phone||null,email:row.email||null,blood_group:row.blood_group||null};
+      const r=await _post('/api/students',data);
+      log.innerHTML+=`<div style="color:var(--greenb)">✅ Line ${row._line}: ${row.first_name} ${row.last_name} — <span style="color:var(--goldb)">${r.student_id}</span></div>`;
+      ok++;
+    }catch(e){
+      log.innerHTML+=`<div style="color:var(--redb)">❌ Line ${row._line}: ${row.first_name} ${row.last_name} — ${e.message}</div>`;
+      fail++;
+    }
+    log.scrollTop=log.scrollHeight;
+    await new Promise(r=>setTimeout(r,50)); // small delay to not spam API
+  }
+  document.getElementById('importProg').style.width='100%';
+  document.getElementById('importEmoji').textContent=fail?'⚠️':'🎉';
+  document.getElementById('importTitle').textContent=`Import Complete`;
+  document.getElementById('importSub').textContent=`✅ ${ok} imported successfully${fail>0?' · ❌ '+fail+' failed':''}`;
+  document.getElementById('importActions').style.display='flex';
+}
+
+function loadTemplate(){
+  if (typeof XLSX !== 'undefined') {
+    // Create Excel template with SheetJS
+    const data = [
+      ['first_name','last_name','gender','class_name','date_of_birth','guardian_name','guardian_phone','email','blood_group'],
+      ['Amara','Osei','female','Basic1','2010-05-20','Mrs Osei','0244100001','amara@school.edu.gh','O+'],
+      ['Kwame','Mensah','male','Basic2','2011-03-15','Mr Mensah','0244100002','','B+'],
+      ['Esi','Boateng','female','JHS1','2008-07-10','Mrs Boateng','0244100003','','A+'],
+    ];
+    const ws = XLSX.utils.aoa_to_sheet(data);
+    ws['!cols'] = data[0].map(() => ({wch:16}));
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Students');
+    XLSX.writeFile(wb, 'student_import_template.xlsx');
+    toast('Excel template downloaded', 's');
+  } else {
+    const csv='first_name,last_name,gender,class_name,date_of_birth,guardian_name,guardian_phone,email,blood_group\nAmara,Osei,female,Basic1,2010-05-20,Mrs Osei,0244100001,amara.osei@school.edu.gh,O+\nKwame,Mensah,male,Basic2,2011-03-15,Mr Mensah,0244100002,,B+';
+    const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);a.download='student_import_template.csv';a.click();
+    toast('CSV template downloaded','s');
+  }
+}
+</script>
+</body>
+</html>

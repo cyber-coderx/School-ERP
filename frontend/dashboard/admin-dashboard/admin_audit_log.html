@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>SchoolERP — Audit Log</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/frontend/dashboard/css/admin_dashboard.css">
+  <style>
+    .action-tag{padding:2px 7px;border-radius:4px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;}
+    .action-CREATE{background:#d1fae5;color:#065f46;}
+    .action-UPDATE{background:#dbeafe;color:#1e40af;}
+    .action-DELETE{background:#fee2e2;color:#991b1b;}
+    .action-LOGIN_SUCCESS{background:#f3e8ff;color:#6b21a8;}
+    .action-PROMOTE{background:#fef3c7;color:#92400e;}
+    .diff-panel{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+    .diff-box{background:var(--bg0);border-radius:7px;padding:12px;font-family:monospace;font-size:11.5px;overflow:auto;max-height:280px;}
+    .diff-added{color:var(--greenb);}
+    .diff-removed{color:var(--redb);}
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-wrap">
+    <div class="topbar">
+      <span class="tb-title">Audit Log</span>
+      <span class="tb-date" id="todayDate"></span>
+      <div class="user-pill" id="topbarUser"></div>
+    </div>
+    <div class="main-content">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:13px;margin-bottom:20px">
+        <div><div class="pg-title">Audit Log</div><div class="pg-desc" id="logDesc">All system actions — who did what and when</div></div>
+        <button class="btn btn-ghost" onclick="exportCSV()">⬇ Export CSV</button>
+      </div>
+
+      <!-- Filters -->
+      <div class="panel fu" style="margin-bottom:16px">
+        <div style="padding:14px 16px;display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+          <div><label style="font-size:10px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px;display:block">User</label>
+            <input class="form-inp fsel" id="fUser" placeholder="Username…" oninput="applyFilters()" style="padding:8px 12px"></div>
+          <div><label style="font-size:10px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px;display:block">Module</label>
+            <select class="fsel" id="fModule" onchange="applyFilters()" style="padding:8px 12px"><option value="">All</option></select></div>
+          <div><label style="font-size:10px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px;display:block">Action</label>
+            <select class="fsel" id="fAction" onchange="applyFilters()" style="padding:8px 12px"><option value="">All</option></select></div>
+          <div><label style="font-size:10px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px;display:block">From</label>
+            <input class="fsel" id="fFrom" type="date" onchange="applyFilters()" style="padding:8px 12px"></div>
+          <div><label style="font-size:10px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px;display:block">To</label>
+            <input class="fsel" id="fTo" type="date" onchange="applyFilters()" style="padding:8px 12px"></div>
+          <button class="btn btn-ghost" onclick="clearFilters()">Clear</button>
+        </div>
+      </div>
+
+      <!-- Stats -->
+      <div class="stats-grid" id="auditStats" style="grid-template-columns:repeat(5,1fr);margin-bottom:16px"></div>
+
+      <!-- Table -->
+      <div class="panel fu">
+        <div class="panel-head"><div class="panel-title">Activity Records</div><div class="panel-sub" id="countLabel"></div></div>
+        <div class="dt-wrap"><table class="dt">
+          <thead><tr><th>Timestamp</th><th>User</th><th>Role</th><th>Action</th><th>Module</th><th>Record</th><th>IP</th><th></th></tr></thead>
+          <tbody id="logBody"></tbody>
+        </table></div>
+        <div style="display:flex;gap:8px;padding:10px 16px;border-top:1px solid var(--b0);align-items:center">
+          <button class="btn btn-ghost" id="prevBtn" onclick="prevPage()" style="font-size:11px">← Prev</button>
+          <span id="pageLabel" style="font-size:12px;color:var(--t2)"></span>
+          <button class="btn btn-ghost" id="nextBtn" onclick="nextPage()" style="font-size:11px">Next →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="globalModal" class="modal-ov" style="display:none"></div>
+<div class="toast-ctr" id="toastCtr"></div>
+<script src="/js/utils.js"></script>
+<script>
+if(!authGuard(['admin'])){}
+renderSidebar('audit_log');
+document.getElementById('todayDate').textContent=new Date().toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+
+let allLogs=[], filtered=[], currentPage=1;
+const PAGE_SIZE=25;
+
+const actionColors={'CREATE':'action-CREATE','UPDATE':'action-UPDATE','DELETE':'action-DELETE','LOGIN_SUCCESS':'action-LOGIN_SUCCESS','PROMOTE':'action-PROMOTE'};
+
+async function load(){
+  try{
+    const resp=await _get('/api/admin/audit-log?limit=500');
+    allLogs=resp.logs||[];
+    document.getElementById('logDesc').textContent=`${allLogs.length} activity records logged`;
+    // Populate filter dropdowns
+    const modules=[...new Set(allLogs.map(l=>l.module).filter(Boolean))];
+    const actions=[...new Set(allLogs.map(l=>l.action).filter(Boolean))];
+    const mf=document.getElementById('fModule');
+    const af=document.getElementById('fAction');
+    modules.forEach(m=>{const o=document.createElement('option');o.value=m;o.textContent=m;mf.appendChild(o);});
+    actions.forEach(a=>{const o=document.createElement('option');o.value=a;o.textContent=a;af.appendChild(o);});
+    applyFilters();
+  }catch(e){toast('Failed to load audit log: '+e.message,'e');}
+}
+
+function applyFilters(){
+  const user=document.getElementById('fUser').value.toLowerCase();
+  const module=document.getElementById('fModule').value;
+  const action=document.getElementById('fAction').value;
+  const from=document.getElementById('fFrom').value;
+  const to=document.getElementById('fTo').value;
+  filtered=allLogs.filter(l=>
+    (!user||l.user_name?.toLowerCase().includes(user))&&
+    (!module||l.module===module)&&
+    (!action||l.action===action)&&
+    (!from||l.created_at>=from)&&
+    (!to||l.created_at<=to+'T23:59:59')
+  );
+  // Stats
+  const creates=filtered.filter(l=>l.action==='CREATE').length;
+  const updates=filtered.filter(l=>l.action==='UPDATE').length;
+  const deletes=filtered.filter(l=>l.action==='DELETE').length;
+  const logins=filtered.filter(l=>l.action?.startsWith('LOGIN')).length;
+  document.getElementById('auditStats').innerHTML=[
+    {lbl:'Total Events',val:filtered.length,col:'var(--blue)'},
+    {lbl:'Creates',val:creates,col:'var(--greenb)'},
+    {lbl:'Updates',val:updates,col:'var(--blueb)'},
+    {lbl:'Deletes',val:deletes,col:'var(--redb)'},
+    {lbl:'Logins',val:logins,col:'var(--violetb)'},
+  ].map(s=>`<div class="stat-card"><div class="stat-lbl">${s.lbl}</div><div class="stat-val" style="color:${s.col}">${s.val}</div></div>`).join('');
+  currentPage=1;
+  render();
+}
+
+function clearFilters(){
+  document.getElementById('fUser').value='';
+  document.getElementById('fModule').value='';
+  document.getElementById('fAction').value='';
+  document.getElementById('fFrom').value='';
+  document.getElementById('fTo').value='';
+  applyFilters();
+}
+
+function render(){
+  const total=filtered.length;
+  const pages=Math.ceil(total/PAGE_SIZE)||1;
+  currentPage=Math.max(1,Math.min(currentPage,pages));
+  const slice=filtered.slice((currentPage-1)*PAGE_SIZE,currentPage*PAGE_SIZE);
+  document.getElementById('countLabel').textContent=`${total} records · Page ${currentPage}/${pages}`;
+  document.getElementById('pageLabel').textContent=`Page ${currentPage} of ${pages}`;
+  document.getElementById('prevBtn').disabled=currentPage<=1;
+  document.getElementById('nextBtn').disabled=currentPage>=pages;
+  document.getElementById('logBody').innerHTML=slice.length?slice.map(l=>`<tr>
+    <td style="font-size:11.5px;color:var(--t2);white-space:nowrap">${l.created_at?new Date(l.created_at).toLocaleString('en-GB',{dateStyle:'short',timeStyle:'short'}):'—'}</td>
+    <td style="font-weight:600;color:var(--t0);font-size:12.5px">${l.user_name||'System'}</td>
+    <td><span class="badge ${l.user_role==='admin'?'bg-r':l.user_role==='finance'?'bg-g':'bg-b'}">${l.user_role||'—'}</span></td>
+    <td><span class="action-tag ${actionColors[l.action]||'bg-v'}">${l.action||'—'}</span></td>
+    <td style="font-size:12px;color:var(--t1);text-transform:capitalize">${l.module||'—'}</td>
+    <td style="font-size:11.5px;color:var(--t2)">${l.record_label||l.record_id||'—'}</td>
+    <td style="font-size:11px;font-family:monospace;color:var(--t3)">${l.ip_address||'—'}</td>
+    <td>${(l.before_state||l.after_state)?`<button class="btn-ic" onclick='showDiff(${JSON.stringify({before:l.before_state,after:l.after_state,action:l.action,module:l.module}).replace(/'/g,"&#39;")})'>🔍</button>`:''}</td>
+  </tr>`).join(''):'<tr><td colspan="8" style="text-align:center;padding:30px;color:var(--t3)">No audit records found</td></tr>';
+}
+
+function prevPage(){currentPage--;render();}
+function nextPage(){currentPage++;render();}
+
+function showDiff(data){
+  let before='No data',after='No data';
+  try{if(data.before)before=JSON.stringify(JSON.parse(data.before),null,2);}catch(e){before=data.before||'—';}
+  try{if(data.after)after=JSON.stringify(JSON.parse(data.after),null,2);}catch(e){after=data.after||'—';}
+  showModal(`<div class="modal-box" style="max-width:680px">
+    <div class="modal-hd"><span class="modal-title">${data.action} · ${data.module}</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+    <div class="modal-bd">
+      <div class="diff-panel">
+        <div><div style="font-size:11px;font-weight:700;color:var(--redb);margin-bottom:6px;text-transform:uppercase;letter-spacing:.06em">Before</div>
+          <div class="diff-box diff-removed">${before}</div></div>
+        <div><div style="font-size:11px;font-weight:700;color:var(--greenb);margin-bottom:6px;text-transform:uppercase;letter-spacing:.06em">After</div>
+          <div class="diff-box diff-added">${after}</div></div>
+      </div>
+    </div>
+    <div class="modal-ft"><button class="btn btn-gold" onclick="closeModal()">Close</button></div>
+  </div>`);
+}
+
+function exportCSV(){
+  const rows=[['Timestamp','User','Role','Action','Module','Record','IP'],...filtered.map(l=>[l.created_at,l.user_name,l.user_role,l.action,l.module,l.record_label||l.record_id||'',l.ip_address])];
+  const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(rows.map(r=>r.join(',')).join('\n'));a.download='audit_log_'+today()+'.csv';a.click();toast('Exported','s');
+}
+
+load();
+</script>
+</body>
+</html>

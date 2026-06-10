@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>SchoolERP — Student Profile</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/frontend/dashboard/css/admin_dashboard.css">
+  <style>
+    @media print{.sidebar,.topbar,.tabs,.btn,.modal-ov,.toast-ctr,.no-print{display:none!important;}.main-wrap{margin:0!important;}.main-content{padding:12px!important;}}
+    .info-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px;padding:16px}
+    .info-item{border-bottom:1px solid var(--b0);padding-bottom:10px}
+    .info-label{font-size:9.5px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.07em;margin-bottom:3px}
+    .info-val{font-size:13px;color:var(--t0);font-weight:500}
+    .section-head{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--t3);padding:11px 16px 4px;border-top:1px solid var(--b0);margin-top:4px}
+    .result-row{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--b0)}
+    .score-bar{flex:1;height:6px;background:var(--bg4);border-radius:99px;overflow:hidden}
+    .score-fill{height:100%;border-radius:99px;transition:width .5s ease}
+    .att-row{display:flex;align-items:center;gap:10px;padding:7px 16px;border-bottom:1px solid var(--b0)}
+    .att-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+    .profile-hero{display:flex;align-items:flex-start;gap:20px;padding:22px;flex-wrap:wrap}
+    .profile-av{width:72px;height:72px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-family:var(--ff-d);font-size:26px;font-weight:700;color:#fff;flex-shrink:0}
+    .tab-bar{display:flex;gap:4px;padding:0 16px;border-bottom:1px solid var(--b0);flex-wrap:wrap}
+    .tab-btn{padding:10px 16px;font-size:12.5px;font-weight:600;color:var(--t2);border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap;transition:color .15s,border-color .15s}
+    .tab-btn.active{color:var(--goldb);border-bottom-color:var(--goldb)}
+    .tab-btn:hover{color:var(--t0)}
+    .fee-line{display:flex;justify-content:space-between;align-items:center;padding:8px 16px;border-bottom:1px solid var(--b0);font-size:13px}
+    .balance-box{border-radius:10px;padding:14px 16px;margin:12px 16px}
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-wrap">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:8px">
+        <button class="btn btn-ghost no-print" onclick="history.back()" style="font-size:12px;padding:5px 10px">← Back</button>
+        <span class="tb-title" id="pageTitle">Student Profile</span>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-ghost no-print" onclick="window.print()" style="font-size:12px">🖨 Print</button>
+        <div class="user-pill no-print" id="topbarUser"></div>
+      </div>
+    </div>
+    <div class="main-content" id="profileRoot" style="padding:12px">
+      <div style="text-align:center;padding:60px;color:var(--t3)">Loading student profile…</div>
+    </div>
+  </div>
+</div>
+<div id="globalModal" class="modal-ov" style="display:none"></div>
+<div class="toast-ctr" id="toastCtr"></div>
+<script src="/js/utils.js"></script>
+<script>
+if(!authGuard(['admin','finance','teacher'])){}
+renderSidebar('students');
+
+const studentId = new URLSearchParams(location.search).get('id');
+let student=null, attendance=[], results=[], payments=[], guardians=[], balance=null, classes=[];
+
+async function load(){
+  if(!studentId){document.getElementById('profileRoot').innerHTML='<div style="text-align:center;padding:60px;color:var(--redb)">No student ID in URL. <a href="admin_students.html">← Back to Students</a></div>';return;}
+  try{
+    [student, attendance, results, payments, guardians, classes] = await Promise.all([
+      _get('/api/students/'+studentId),
+      _get('/api/attendance/student/'+studentId).catch(()=>[]),
+      _get('/api/results/student/'+studentId).catch(()=>[]),
+      _get('/api/finance/receipts/student/'+studentId).catch(()=>[]),
+      _get('/api/students/'+studentId+'/guardians').catch(()=>[]),
+      _get('/api/classes').catch(()=>[]),
+    ]);
+    balance = await _get('/api/finance/balance/student/'+studentId).catch(()=>null);
+    document.getElementById('pageTitle').textContent = student.first_name+' '+student.last_name;
+    render();
+  }catch(e){
+    document.getElementById('profileRoot').innerHTML=`<div style="text-align:center;padding:60px;color:var(--redb)">Failed to load: ${e.message}</div>`;
+  }
+}
+
+function render(){
+  const initials=(student.first_name[0]||'?')+(student.last_name[0]||'?');
+  const bgColors=['#C8922A','#3A8EE8','#2DBD8A','#E84545','#7C63E8','#E8973A'];
+  const bg=bgColors[(student.first_name.charCodeAt(0)+student.last_name.charCodeAt(0))%bgColors.length];
+  const totalPaid=payments.reduce((a,p)=>a+Number(p.amount||0),0);
+  const presentDays=attendance.filter(a=>a.status==='present'||a.status==='late').length;
+  const totalDays=attendance.length;
+  const attRate=totalDays?Math.round(presentDays/totalDays*100):0;
+  const avgScore=results.length?Math.round(results.reduce((a,r)=>a+Number(r.score||0),0)/results.length):null;
+  const outstanding=balance?Math.max(0,Number(balance.balance||0)):0;
+
+  document.getElementById('profileRoot').innerHTML=`
+    <!-- Hero card -->
+    <div class="panel fu" style="margin-bottom:14px">
+      <div class="profile-hero">
+        ${student.photo_url ? `<img src="${student.photo_url}" style="width:72px;height:72px;border-radius:16px;object-fit:cover;flex-shrink:0" alt="Student photo">` : `<div class="profile-av" style="background:${bg}">${initials}</div>`}
+        <div style="flex:1;min-width:200px">
+          <div style="font-family:var(--ff-d);font-size:22px;font-weight:700;color:var(--t0);margin-bottom:6px">
+            ${student.first_name} ${student.last_name}${student.other_names?' '+student.other_names:''}
+          </div>
+          <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px">
+            <span class="badge bg-b">${student.class_name||'—'}</span>
+            <span class="badge bg-v">${student.level_name||'—'}</span>
+            <span class="badge ${student.status==='active'?'bg-g':'bg-r'}">${student.status||'active'}</span>
+            <span style="font-family:monospace;font-size:11.5px;color:var(--goldb);background:var(--golddim);padding:2px 8px;border-radius:4px">${student.student_id}</span>
+          </div>
+          <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--t2)">
+            ${student.phone?`<span>📞 ${student.phone}</span>`:''}
+            ${student.email?`<span>✉️ ${student.email}</span>`:''}
+            <span>📅 Enrolled: ${fmtDate(student.enrollment_date||student.created_at)}</span>
+          </div>
+        </div>
+        <div class="no-print" style="display:flex;gap:8px;flex-shrink:0;flex-wrap:wrap">
+          <button class="btn btn-ghost" style="font-size:11px" onclick="openEditModal()">✏️ Edit</button>
+          <button class="btn btn-ghost" style="font-size:11px" onclick="openPromoteModal()">⬆ Promote</button>
+          <a class="btn btn-ghost" style="font-size:11px;text-decoration:none" href="/api/pdf/report-card/${studentId}/1" target="_blank">📄 Report Card</a>
+        </div>
+      </div>
+      <!-- Quick stats -->
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--b0)">
+        ${[
+          {l:'Class',v:student.class_name||'—',col:'var(--blue)'},
+          {l:'Attendance',v:attRate+'%',col:attRate>=90?'var(--greenb)':attRate>=75?'var(--amber)':'var(--redb)'},
+          {l:'Avg Score',v:avgScore!==null?avgScore+'%':'No results',col:avgScore>=70?'var(--greenb)':avgScore>=50?'var(--amber)':'var(--t2)'},
+          {l:'Outstanding',v:'GHS '+Number(outstanding).toLocaleString(),col:outstanding>0?'var(--redb)':'var(--greenb)'},
+        ].map((s,i)=>`<div style="padding:14px 16px;${i<3?'border-right:1px solid var(--b0)':''}">
+          <div style="font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px">${s.l}</div>
+          <div style="font-size:16px;font-weight:700;color:${s.col};font-family:var(--ff-d)">${s.v}</div>
+        </div>`).join('')}
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="panel fu">
+      <div class="tab-bar">
+        <div class="tab-btn active" onclick="setTab('info',this)">📋 Personal Info</div>
+        <div class="tab-btn" onclick="setTab('guardian',this)">👨‍👩‍👧 Parents & Guardian</div>
+        <div class="tab-btn" onclick="setTab('health',this)">🏥 Health</div>
+        <div class="tab-btn" onclick="setTab('academic',this)">📚 Previous School</div>
+        <div class="tab-btn" onclick="setTab('attendance',this)">📅 Attendance (${totalDays})</div>
+        <div class="tab-btn" onclick="setTab('results',this)">📊 Results (${results.length})</div>
+        <div class="tab-btn" onclick="setTab('fees',this)">💰 Fees (${payments.length})</div>
+      </div>
+      <div id="tabPane" style="min-height:200px"></div>
+    </div>`;
+
+  setTab('info', document.querySelector('.tab-btn.active'));
+}
+
+function setTab(tab, el){
+  document.querySelectorAll('.tab-btn').forEach(t=>t.classList.remove('active'));
+  if(el) el.classList.add('active');
+  const c=document.getElementById('tabPane');
+  if(!c) return;
+  if(tab==='info') renderInfo(c);
+  else if(tab==='guardian') renderGuardian(c);
+  else if(tab==='health') renderHealth(c);
+  else if(tab==='academic') renderAcademic(c);
+  else if(tab==='attendance') renderAttendance(c);
+  else if(tab==='results') renderResults(c);
+  else if(tab==='fees') renderFees(c);
+}
+
+function infoRow(k,v){return`<div class="info-item"><div class="info-label">${k}</div><div class="info-val">${v||'—'}</div></div>`;}
+
+function renderInfo(c){
+  c.innerHTML=`<div class="info-grid">
+    ${infoRow('Student ID',student.student_id)}
+    ${infoRow('First Name',student.first_name)}
+    ${infoRow('Last Name',student.last_name)}
+    ${infoRow('Other Names',student.other_names)}
+    ${infoRow('Date of Birth',fmtDate(student.date_of_birth))}
+    ${infoRow('Gender',student.gender?student.gender.charAt(0).toUpperCase()+student.gender.slice(1):null)}
+    ${infoRow('Class',student.class_name)}
+    ${infoRow('Level',student.level_name)}
+    ${infoRow('Status',student.status)}
+    ${infoRow('Phone',student.phone)}
+    ${infoRow('Email',student.email)}
+    ${infoRow('Address',student.address)}
+    ${infoRow('Nationality',student.nationality)}
+    ${infoRow('Place of Birth',student.place_of_birth)}
+    ${infoRow('Home Town',student.home_town)}
+    ${infoRow('Religion',student.religion)}
+    ${infoRow('Language Spoken',student.language_spoken)}
+    ${infoRow('Disability Notes',student.disability_notes)}
+    ${infoRow('Enrollment Date',fmtDate(student.enrollment_date))}
+    ${infoRow('Admission Date',fmtDate(student.admission_date))}
+  </div>`;
+}
+
+function renderGuardian(c){
+  const g=guardians[0];
+  c.innerHTML=`
+    <div class="section-head">Father</div>
+    <div class="info-grid">
+      ${infoRow("Father's Name",student.father_name)}
+      ${infoRow("Father's Phone",student.father_phone)}
+      ${infoRow("Father's Email",student.father_email)}
+      ${infoRow("Father's Occupation",student.father_occupation)}
+      ${infoRow("Father's Address",student.father_address)}
+    </div>
+    <div class="section-head">Mother</div>
+    <div class="info-grid">
+      ${infoRow("Mother's Name",student.mother_name)}
+      ${infoRow("Mother's Phone",student.mother_phone)}
+      ${infoRow("Mother's Email",student.mother_email)}
+      ${infoRow("Mother's Occupation",student.mother_occupation)}
+      ${infoRow("Mother's Address",student.mother_address)}
+    </div>
+    <div class="section-head">Primary Guardian / Emergency Contact</div>
+    <div class="info-grid">
+      ${infoRow('Guardian Name',g?.full_name||student.guardian_name)}
+      ${infoRow('Relationship',g?.relationship||student.guardian_relationship)}
+      ${infoRow('Guardian Phone',g?.phone||student.guardian_phone)}
+      ${infoRow('Guardian Email',g?.email||student.guardian_email)}
+      ${infoRow('Emergency Contact',student.emergency_contact)}
+      ${infoRow('Emergency Phone',student.emergency_phone)}
+    </div>
+    <div class="no-print" style="padding:12px 16px">
+      <button class="btn btn-ghost" style="font-size:12px" onclick="openAddGuardian()">+ Add Guardian Record</button>
+    </div>`;
+}
+
+function renderHealth(c){
+  c.innerHTML=`<div class="info-grid">
+    ${infoRow('Blood Group',student.blood_group)}
+    ${infoRow('Allergies',student.allergies)}
+    ${infoRow('Chronic Conditions',student.chronic_conditions)}
+    ${infoRow('Current Medications',student.medications)}
+    ${infoRow('Health Insurance Provider',student.health_insurance_provider)}
+    ${infoRow('Insurance Number',student.health_insurance_number)}
+    ${infoRow('Medical Info / Notes',student.medical_info)}
+  </div>`;
+}
+
+function renderAcademic(c){
+  c.innerHTML=`<div class="info-grid">
+    ${infoRow('Previous School',student.previous_school_name)}
+    ${infoRow('Previous Class / Grade',student.previous_class)}
+    ${infoRow('Reason for Leaving',student.reason_for_leaving)}
+    ${student.previous_report_card_url?`<div class="info-item" style="grid-column:1/-1"><div class="info-label">Previous Report Card</div><div class="info-val"><a href="${student.previous_report_card_url}" target="_blank" class="btn btn-ghost" style="font-size:11px;text-decoration:none">📎 View File</a></div></div>`:''}
+  </div>
+  <div class="info-grid" style="border-top:1px solid var(--b0)">
+    ${infoRow('Exam Results on File',results.length+' results')}
+    ${infoRow('Last Exam',results.length?results[results.length-1]?.exam_name:null)}
+  </div>`;
+}
+
+function renderAttendance(c){
+  const present=attendance.filter(a=>a.status==='present').length;
+  const absent=attendance.filter(a=>a.status==='absent').length;
+  const late=attendance.filter(a=>a.status==='late').length;
+  const total=attendance.length;
+  const rate=total?Math.round((present+late)/total*100):0;
+  c.innerHTML=`
+    <div style="padding:16px">
+      <div style="display:flex;justify-content:space-between;margin-bottom:8px;font-size:13px">
+        <span style="color:var(--t1)">Overall Attendance Rate</span>
+        <strong style="color:${rate>=90?'var(--greenb)':rate>=75?'var(--amber)':'var(--redb)'}">${rate}%</strong>
+      </div>
+      <div style="height:8px;background:var(--bg4);border-radius:99px;overflow:hidden;margin-bottom:16px">
+        <div style="height:100%;width:${rate}%;background:${rate>=90?'var(--greenb)':rate>=75?'var(--amber)':'var(--redb)'};border-radius:99px"></div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
+        ${[['✅ Present',present,'var(--greenb)'],['⏰ Late',late,'var(--amber)'],['❌ Absent',absent,'var(--redb)']].map(([l,v,col])=>
+          `<div style="background:var(--bg2);border-radius:9px;padding:13px;text-align:center">
+            <div style="font-family:var(--ff-d);font-size:24px;font-weight:700;color:${col};margin-bottom:4px">${v}</div>
+            <div style="font-size:11px;color:var(--t3)">${l}</div>
+          </div>`).join('')}
+      </div>
+    </div>
+    ${attendance.length?`
+    <div style="border-top:1px solid var(--b0);padding-top:6px">
+      ${[...attendance].reverse().slice(0,30).map(a=>`<div class="att-row">
+        <div class="att-dot" style="background:${a.status==='present'?'var(--greenb)':a.status==='late'?'var(--amber)':'var(--redb)'}"></div>
+        <span style="flex:1;font-size:13px;color:var(--t0)">${fmtDate(a.date)}</span>
+        <span class="badge ${a.status==='present'?'bg-g':a.status==='late'?'':'bg-r'}" style="${a.status==='late'?'background:var(--amberdim);color:var(--amber)':''}">${a.status}</span>
+        ${a.remark?`<span style="font-size:11px;color:var(--t3)">${a.remark}</span>`:''}
+      </div>`).join('')}
+    </div>`:'<div style="text-align:center;padding:30px;color:var(--t3)">No attendance records</div>'}`;
+}
+
+function renderResults(c){
+  if(!results.length){c.innerHTML=`<div style="text-align:center;padding:50px;color:var(--t3)"><div style="font-size:32px;margin-bottom:10px">📊</div>No results recorded yet</div>`;return;}
+  const byExam={};
+  results.forEach(r=>{const k=r.exam_name||('Exam '+r.exam_id);if(!byExam[k])byExam[k]=[];byExam[k].push(r);});
+  const gradeCol=g=>({A:'var(--greenb)',A1:'var(--greenb)',B:'var(--blue)',B2:'var(--blue)',B3:'var(--blue)',C:'var(--violetb)',C4:'var(--violetb)',C5:'var(--violetb)',C6:'var(--violetb)',D:'var(--amber)',D7:'var(--amber)',E:'var(--amber)',E8:'var(--amber)',F:'var(--redb)',F9:'var(--redb)'}[g]||'var(--redb)');
+  c.innerHTML=Object.entries(byExam).map(([exam,rows])=>{
+    const avg=Math.round(rows.reduce((a,r)=>a+Number(r.score||0),0)/rows.length);
+    return`<div style="border-bottom:1px solid var(--b0);padding:14px 16px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <div><div style="font-family:var(--ff-d);font-size:14px;font-weight:700;color:var(--t0)">${exam}</div>
+          <div style="font-size:11px;color:var(--t2)">${rows[0]?.term||''} ${rows[0]?.academic_year||''}</div></div>
+        <div style="font-family:var(--ff-d);font-size:20px;font-weight:700;color:${avg>=70?'var(--greenb)':avg>=50?'var(--amber)':'var(--redb)'}">${avg}%</div>
+      </div>
+      ${rows.map(r=>{const pct=Number(r.score||0);const col=pct>=80?'var(--greenb)':pct>=65?'var(--blue)':pct>=50?'var(--amber)':'var(--redb)';return`
+        <div class="result-row">
+          <div style="width:140px;font-size:12.5px;color:var(--t1);flex-shrink:0">${r.subject_name||'—'}</div>
+          <div class="score-bar"><div class="score-fill" style="width:${pct}%;background:${col}"></div></div>
+          <span style="width:36px;text-align:right;font-weight:700;font-size:13px;color:${col}">${r.score}</span>
+          <span style="width:32px;text-align:center;font-size:12px;font-weight:700;color:${gradeCol(r.grade)}">${r.grade||''}</span>
+        </div>`;}).join('')}
+    </div>`;
+  }).join('');
+}
+
+function renderFees(c){
+  const total=payments.reduce((a,p)=>a+Number(p.amount||0),0);
+  const outstanding=balance?Math.max(0,Number(balance.balance||0)):0;
+  c.innerHTML=`
+    ${outstanding>0?`
+    <div class="balance-box" style="background:var(--reddim);border:1px solid var(--red)">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div><div style="font-weight:700;color:var(--redb);font-size:13px">⚠ Outstanding Balance</div>
+          <div style="font-size:11.5px;color:var(--t2);margin-top:2px">Please clear before next term</div></div>
+        <div style="font-family:var(--ff-d);font-size:22px;font-weight:700;color:var(--redb)">GHS ${Number(outstanding).toLocaleString()}</div>
+      </div>
+    </div>`:`
+    <div class="balance-box" style="background:var(--greendim);border:1px solid var(--green)">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div style="font-weight:700;color:var(--greenb)">✅ No Outstanding Balance</div>
+        <div style="font-size:12px;color:var(--t2)">All fees cleared</div>
+      </div>
+    </div>`}
+    ${payments.length?`
+    <div style="padding:0 16px 6px">
+      <div style="font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--t3);margin-bottom:8px">Payment History (${payments.length} payments · GHS ${Number(total).toLocaleString()} total)</div>
+      <div class="dt-wrap"><table class="dt">
+        <thead><tr><th>Receipt No.</th><th>Items</th><th>Amount</th><th>Method</th><th>Term</th><th>Date</th><th></th></tr></thead>
+        <tbody>${payments.map(p=>{
+          const items=p.payment_items?JSON.parse(typeof p.payment_items==='string'?p.payment_items:'[]'):[];
+          return`<tr>
+            <td style="font-family:monospace;font-size:11px;color:var(--goldb)">${p.receipt_number||'—'}</td>
+            <td style="font-size:12px">${items.length?items.map(i=>i.fee_type).join(', '):(p.fee_type||'—')}</td>
+            <td style="font-family:var(--ff-d);font-weight:700;color:var(--greenb)">GHS ${Number(p.amount||0).toLocaleString()}</td>
+            <td><span class="badge bg-b">${p.payment_method||'Cash'}</span></td>
+            <td style="font-size:11.5px">${p.term||'—'}</td>
+            <td style="font-size:11.5px;color:var(--t2)">${fmtDate(p.payment_date||p.created_at)}</td>
+            <td><a href="/api/pdf/receipt/${p.id}" target="_blank" class="btn btn-ghost no-print" style="font-size:10px;padding:3px 8px;text-decoration:none">🖨</a></td>
+          </tr>`}).join('')}
+        </tbody>
+      </table></div>
+    </div>`:'<div style="text-align:center;padding:40px;color:var(--t3)">No payments recorded</div>'}`;
+}
+
+// ── Edit modal — full student fields ──────────────────────────────────────────
+function openEditModal(){
+  if(!student)return;
+  const cls=classes;
+  showModal(`<div class="modal-box" style="max-width:680px;max-height:90vh;overflow-y:auto">
+    <div class="modal-hd"><span class="modal-title">Edit Student — ${student.first_name} ${student.last_name}</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+    <div class="modal-bd">
+
+      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--t3);margin-bottom:10px">Personal Information</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px">
+        <div class="form-grp" style="margin:0"><label class="form-lbl">First Name *</label><input class="form-inp" id="e_first" value="${student.first_name||''}"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Last Name *</label><input class="form-inp" id="e_last" value="${student.last_name||''}"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Other Names</label><input class="form-inp" id="e_other" value="${student.other_names||''}"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Date of Birth</label><input class="form-inp" id="e_dob" type="date" value="${student.date_of_birth?.slice(0,10)||''}"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Gender</label>
+          <select class="form-inp" id="e_gender" style="padding:10px 13px">
+            <option value="male" ${student.gender==='male'?'selected':''}>Male</option>
+            <option value="female" ${student.gender==='female'?'selected':''}>Female</option>
+            <option value="other" ${student.gender==='other'?'selected':''}>Other</option>
+          </select></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Class</label>
+          <select class="form-inp" id="e_class" style="padding:10px 13px">
+            ${cls.map(c=>`<option value="${c.id}" ${c.id==student.class_id?'selected':''}>${c.name} (${c.level_name||''})</option>`).join('')}
+          </select></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Phone</label><input class="form-inp" id="e_phone" value="${student.phone||''}"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Email</label><input class="form-inp" id="e_email" value="${student.email||''}"></div>
+        <div class="form-grp" style="margin:0;grid-column:1/-1"><label class="form-lbl">Address</label><input class="form-inp" id="e_address" value="${student.address||''}"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Nationality</label><input class="form-inp" id="e_nationality" value="${student.nationality||''}"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Place of Birth</label><input class="form-inp" id="e_pob" value="${student.place_of_birth||''}"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Home Town</label><input class="form-inp" id="e_hometown" value="${student.home_town||''}"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Religion</label><input class="form-inp" id="e_religion" value="${student.religion||''}"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Status</label>
+          <select class="form-inp" id="e_status" style="padding:10px 13px">
+            ${['active','inactive','graduated','transferred'].map(v=>`<option value="${v}" ${v===student.status?'selected':''}>${v.charAt(0).toUpperCase()+v.slice(1)}</option>`).join('')}
+          </select></div>
+      </div>
+
+      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--t3);margin-bottom:10px">Parent / Guardian</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px">
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Guardian Name</label><input class="form-inp" id="e_gname" value="${student.guardian_name||''}"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Guardian Phone</label><input class="form-inp" id="e_gphone" value="${student.guardian_phone||''}"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Guardian Email</label><input class="form-inp" id="e_gemail" value="${student.guardian_email||''}"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Relationship</label><input class="form-inp" id="e_grel" value="${student.guardian_relationship||''}"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Father's Name</label><input class="form-inp" id="e_fname" value="${student.father_name||''}"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Father's Phone</label><input class="form-inp" id="e_fphone" value="${student.father_phone||''}"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Mother's Name</label><input class="form-inp" id="e_mname" value="${student.mother_name||''}"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Mother's Phone</label><input class="form-inp" id="e_mphone" value="${student.mother_phone||''}"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Emergency Contact</label><input class="form-inp" id="e_emergency" value="${student.emergency_contact||''}"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Emergency Phone</label><input class="form-inp" id="e_ephone" value="${student.emergency_phone||''}"></div>
+      </div>
+
+      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--t3);margin-bottom:10px">Health</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Blood Group</label>
+          <select class="form-inp" id="e_blood" style="padding:10px 13px">
+            <option value="">Unknown</option>
+            ${['A+','A-','B+','B-','AB+','AB-','O+','O-'].map(b=>`<option value="${b}" ${b===student.blood_group?'selected':''}>${b}</option>`).join('')}
+          </select></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Insurance Provider</label><input class="form-inp" id="e_insurer" value="${student.health_insurance_provider||''}"></div>
+        <div class="form-grp" style="margin:0;grid-column:1/-1"><label class="form-lbl">Allergies</label><input class="form-inp" id="e_allergies" value="${student.allergies||''}"></div>
+        <div class="form-grp" style="margin:0;grid-column:1/-1"><label class="form-lbl">Medical Notes</label><textarea class="form-inp" id="e_medical" rows="2" style="resize:vertical">${student.medical_info||''}</textarea></div>
+      </div>
+    </div>
+    <div class="modal-ft">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-gold" onclick="saveAllFields(${student.id})">💾 Save All Changes</button>
+    </div>
+  </div>`);
+}
+
+async function saveAllFields(id){
+  const v=id=>document.getElementById(id)?.value?.trim()||null;
+  const data={
+    first_name:v('e_first'),last_name:v('e_last'),other_names:v('e_other'),
+    date_of_birth:v('e_dob'),gender:v('e_gender'),
+    class_id:Number(document.getElementById('e_class')?.value)||student.class_id,
+    phone:v('e_phone'),email:v('e_email'),address:v('e_address'),
+    nationality:v('e_nationality'),place_of_birth:v('e_pob'),
+    home_town:v('e_hometown'),religion:v('e_religion'),
+    status:v('e_status'),
+    guardian_name:v('e_gname'),guardian_phone:v('e_gphone'),
+    guardian_email:v('e_gemail'),guardian_relationship:v('e_grel'),
+    father_name:v('e_fname'),father_phone:v('e_fphone'),
+    mother_name:v('e_mname'),mother_phone:v('e_mphone'),
+    emergency_contact:v('e_emergency'),emergency_phone:v('e_ephone'),
+    blood_group:v('e_blood'),health_insurance_provider:v('e_insurer'),
+    allergies:v('e_allergies'),medical_info:v('e_medical'),
+  };
+  if(!data.first_name||!data.last_name){toast('First name and last name required','e');return;}
+  try{
+    await _put('/api/students/'+id, data);
+    closeModal();toast('Student updated successfully','s');
+    await load();
+  }catch(e){toast('Failed: '+e.message,'e');}
+}
+
+function openAddGuardian(){
+  showModal(`<div class="modal-box" style="max-width:420px">
+    <div class="modal-hd"><span class="modal-title">Add Guardian Record</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+    <div class="modal-bd">
+      <div class="form-grp"><label class="form-lbl">Full Name *</label><input class="form-inp" id="ag_name" placeholder="Guardian full name"></div>
+      <div class="form-grp"><label class="form-lbl">Relationship *</label>
+        <select class="form-inp" id="ag_rel" style="padding:10px 13px">
+          <option>Father</option><option>Mother</option><option>Uncle</option><option>Aunt</option>
+          <option>Grandparent</option><option>Guardian</option><option>Other</option>
+        </select></div>
+      <div class="form-grp"><label class="form-lbl">Phone *</label><input class="form-inp" id="ag_phone" placeholder="024XXXXXXX"></div>
+      <div class="form-grp"><label class="form-lbl">Email</label><input class="form-inp" id="ag_email" type="email" placeholder="email@example.com"></div>
+      <div class="form-grp"><label class="form-lbl">Address</label><input class="form-inp" id="ag_address" placeholder="Guardian's address"></div>
+    </div>
+    <div class="modal-ft">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-gold" onclick="saveGuardian()">Add Guardian</button>
+    </div>
+  </div>`);
+}
+
+async function saveGuardian(){
+  const data={full_name:document.getElementById('ag_name').value.trim(),relationship:document.getElementById('ag_rel').value,phone:document.getElementById('ag_phone').value.trim(),email:document.getElementById('ag_email').value.trim()||null,address:document.getElementById('ag_address').value.trim()||null};
+  if(!data.full_name||!data.phone){toast('Name and phone required','e');return;}
+  try{await _post('/api/students/'+studentId+'/guardians',data);closeModal();toast('Guardian added','s');guardians=await _get('/api/students/'+studentId+'/guardians').catch(()=>[]);setTab('guardian',document.querySelector('.tab-btn.active'));}
+  catch(e){toast('Failed: '+e.message,'e');}
+}
+
+function openPromoteModal(){
+  if(!student)return;
+  showModal(`<div class="modal-box" style="max-width:400px">
+    <div class="modal-hd"><span class="modal-title">Promote Student</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+    <div class="modal-bd">
+      <p style="font-size:13.5px;color:var(--t1);margin-bottom:14px">
+        Promote <strong>${student.first_name} ${student.last_name}</strong> from <strong style="color:var(--goldb)">${student.class_name}</strong>?
+      </p>
+      <div style="background:var(--amberdim);border-radius:8px;padding:11px 14px;font-size:12.5px;color:var(--amber)">
+        ⚠️ This action moves the student up one class level and cannot be undone automatically.
+      </div>
+    </div>
+    <div class="modal-ft">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-gold" onclick="confirmPromote()">⬆ Confirm Promotion</button>
+    </div>
+  </div>`);
+}
+
+async function confirmPromote(){
+  try{const r=await _post('/api/students/'+studentId+'/promote',{});closeModal();toast(r.message||'Student promoted','s');await load();}
+  catch(e){toast('Failed: '+e.message,'e');}
+}
+
+load();
+</script>
+</body>
+</html>

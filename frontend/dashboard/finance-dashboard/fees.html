@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>SchoolERP — Fee Collections</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/frontend/dashboard/css/admin_dashboard.css">
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-wrap">
+    <div class="topbar"><span class="tb-title">Fee Collections</span><div class="user-pill" id="topbarUser"></div></div>
+    <div class="main-content">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:13px;margin-bottom:20px">
+        <div><div class="pg-title">Fee Collections</div><div class="pg-desc" id="desc">Loading student balances…</div></div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-ghost" onclick="exportCSV()">⬇ Export</button>
+          <button class="btn btn-ghost" onclick="openFeeStructure()">⚙ Fee Structure</button>
+          <button class="btn btn-gold" onclick="openPayment()">💳 Record Payment</button>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:11px;margin-bottom:18px" id="summaryCards"></div>
+      <div class="panel fu">
+        <div class="panel-head" style="flex-wrap:wrap;gap:10px">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;flex:1">
+            <div class="search"><span style="color:var(--t3);font-size:12px">🔍</span><input id="search" placeholder="Search student…" oninput="filterRows()"></div>
+            <select class="fsel" id="classFilter" onchange="filterRows()"><option value="">All Classes</option></select>
+            <select class="fsel" id="statusFilter" onchange="filterRows()"><option value="">All Status</option><option value="paid">Paid</option><option value="partial">Partial</option><option value="overdue">Overdue</option><option value="unpaid">Unpaid</option></select>
+          </div>
+          <span id="rc" style="font-size:12px;color:var(--t2)"></span>
+        </div>
+        <div class="dt-wrap"><table class="dt">
+          <thead><tr><th>Student</th><th>Class</th><th>Total Fee</th><th>Paid</th><th>Balance</th><th>Status</th><th>Last Payment</th><th></th></tr></thead>
+          <tbody id="tbody"><tr><td colspan="8" style="text-align:center;padding:30px;color:var(--t3)">Loading…</td></tr></tbody>
+        </table></div>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="globalModal" class="modal-ov" style="display:none"></div>
+<div class="toast-ctr" id="toastCtr"></div>
+<script src="/js/utils.js"></script>
+<script>
+if(!authGuard(['finance','admin'])){}
+renderSidebar('fees');
+let all=[],filtered=[],students=[];
+
+async function openFeeStructure(){
+  const [classes,feeStructure]=await Promise.all([_get('/api/classes').catch(()=>[]),_get('/api/finance/fee-structure').catch(()=>[])]);
+  showModal(`<div class="modal-box" style="max-width:520px">
+    <div class="modal-hd"><span class="modal-title">⚙ Fee Structure</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+    <div class="modal-bd">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div class="form-grp"><label class="form-lbl">Class</label>
+          <select class="form-inp" id="fsClass" style="padding:10px 13px"><option value="">All Classes</option>${classes.map(c=>`<option value="${c.id}">${c.name}</option>`).join('')}</select></div>
+        <div class="form-grp"><label class="form-lbl">Term</label>
+          <select class="form-inp" id="fsTerm" style="padding:10px 13px"><option>First Term</option><option>Second Term</option><option selected>Third Term</option></select></div>
+        <div class="form-grp"><label class="form-lbl">Academic Year</label><input class="form-inp" id="fsYear" value="2025-2026"></div>
+        <div class="form-grp"><label class="form-lbl">Tuition Fee (GHS)</label><input class="form-inp" id="fsTuition" type="number" placeholder="e.g. 800"></div>
+        <div class="form-grp" style="margin:0;grid-column:1/-1"><label class="form-lbl">Other Fees (GHS) — optional</label><input class="form-inp" id="fsOther" type="number" placeholder="e.g. 150"></div>
+      </div>
+      <div style="margin-top:14px;padding:12px;background:var(--bg2);border-radius:8px;font-size:12px;color:var(--t2)">
+        Current fee structures: ${feeStructure.length ? feeStructure.map(f=>`<span style="margin-right:10px">Class ${f.class_id}: GHS ${Number(f.total_fee||0).toLocaleString()}</span>`).join('') : 'None set'}
+      </div>
+    </div>
+    <div class="modal-ft"><button class="btn btn-ghost" onclick="closeModal()">Cancel</button><button class="btn btn-gold" onclick="saveFeeStructure()">Save Fee Structure</button></div>
+  </div>\`);
+}
+async function saveFeeStructure(){
+  const cls=document.getElementById('fsClass').value,term=document.getElementById('fsTerm').value,
+    yr=document.getElementById('fsYear').value,tFee=document.getElementById('fsTuition').value,oFee=document.getElementById('fsOther').value;
+  if(!cls||!tFee){toast('Class and tuition fee are required','e');return;}
+  try{await _post('/api/finance/fee-structure',{class_id:Number(cls),term,academic_year:yr,tuition_fee:Number(tFee),other_fees:oFee?Number(oFee):0});
+    closeModal();toast('Fee structure saved','s');await load();}
+  catch(e){toast('Failed: '+e.message,'e');}
+}
+
+async function load(){
+  try{
+    [all,students]=await Promise.all([_get('/api/students/fees/list/all').catch(()=>[]),_get('/api/students')]);
+    // Fallback: build fee data from students
+    if(!all.length){
+      const payments=await _get('/api/finance/payments');
+      const feeStructure=await _get('/api/finance/fee-structure');
+      all=students.map(s=>{
+        const fs=feeStructure.find(f=>String(f.class_id)===String(s.class_id)&&f.term==='Third Term')||{total_fee:950};
+        const paid=payments.filter(p=>String(p.student_id)===String(s.id)).reduce((a,p)=>a+Number(p.amount),0);
+        const bal=fs.total_fee-paid;
+        const pct=fs.total_fee?Math.round(paid/fs.total_fee*100):100;
+        const status=bal<=0?'paid':paid===0?'unpaid':paid<fs.total_fee/2?'overdue':'partial';
+        return{...s,total_fee:fs.total_fee,amount_paid:paid,amount_owed:bal,pct_paid:pct,status,last_payment:payments.filter(p=>String(p.student_id)===String(s.id)).sort((a,b)=>new Date(b.payment_date)-new Date(a.payment_date))[0]?.payment_date||null};
+      });
+    }
+    // Summary
+    const paid=all.filter(r=>r.status==='paid').length,partial=all.filter(r=>r.status==='partial'||r.status==='overdue').length,unpaid=all.filter(r=>r.status==='unpaid').length;
+    const totalOwed=all.reduce((a,r)=>a+Number(r.amount_owed||0),0);
+    document.getElementById('summaryCards').innerHTML=[
+      {lbl:'Total Students',val:all.length,col:'var(--blue)',ic:'🎓'},
+      {lbl:'Fully Paid',val:paid,col:'var(--greenb)',ic:'✅'},
+      {lbl:'Partial / Overdue',val:partial,col:'var(--amber)',ic:'⚠️'},
+      {lbl:'Total Outstanding',val:ghs(totalOwed),col:'var(--redb)',ic:'💰'},
+    ].map((s,i)=>`<div class="stat-card" style="animation-delay:${i*50}ms"><div class="stat-lbl">${s.lbl}<div class="stat-ic" style="background:${s.col}22;color:${s.col}">${s.ic}</div></div><div class="stat-val" style="font-size:${s.val.toString().length>6?'16px':'24px'}">${s.val}</div></div>`).join('');
+    document.getElementById('desc').textContent=`${all.length} students · ${paid} fully paid · ${unpaid} unpaid`;
+    // Class filter
+    const cf=document.getElementById('classFilter');
+    [...new Set(all.map(r=>r.class_name).filter(Boolean))].sort().forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;cf.appendChild(o);});
+    filterRows();
+  }catch(e){toast('Failed to load: '+e.message,'e');}
+}
+
+function filterRows(){
+  const s=document.getElementById('search').value.toLowerCase();
+  const cls=document.getElementById('classFilter').value;
+  const st=document.getElementById('statusFilter').value;
+  filtered=all.filter(r=>(!s||(r.first_name+' '+r.last_name).toLowerCase().includes(s)||(r.student_id||'').includes(s))&&(!cls||r.class_name===cls)&&(!st||r.status===st));
+  document.getElementById('rc').textContent=filtered.length+' result'+(filtered.length!==1?'s':'');
+  document.getElementById('tbody').innerHTML=filtered.length?filtered.map(r=>`<tr>
+    <td><div style="display:flex;align-items:center;gap:10px">${avEl(r.first_name+' '+r.last_name,'sm')}<div><div style="font-weight:600;color:var(--t0);font-size:13px">${r.first_name} ${r.last_name}</div><div style="font-size:11px;color:var(--t2)">${r.student_id}</div></div></div></td>
+    <td style="font-size:12px">${r.class_name||'—'}</td>
+    <td style="font-weight:600">${ghs(r.total_fee||0)}</td>
+    <td style="color:var(--greenb);font-weight:600">${ghs(r.amount_paid||0)}</td>
+    <td style="color:${Number(r.amount_owed||0)>0?'var(--redb)':'var(--greenb)'};font-weight:600">${ghs(r.amount_owed||0)}</td>
+    <td>${feeBadge(r.status)}</td>
+    <td style="font-size:12px;color:var(--t2)">${r.last_payment?fmtDate(r.last_payment):'—'}</td>
+    <td><button class="btn-ic" onclick="openPaymentFor(${r.id},'${r.first_name} ${r.last_name}')" title="Record payment">💳</button></td>
+  </tr>`).join(''):'<tr><td colspan="8" style="text-align:center;padding:30px;color:var(--t3)">No records found</td></tr>';
+}
+
+function openPayment(){openPaymentFor(null,'');}
+function openPaymentFor(sid,name){
+  showModal(`<div class="modal-box">
+    <div class="modal-hd"><span class="modal-title">Record Payment</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+    <div class="modal-bd">
+      <div class="form-grp"><label class="form-lbl">Student</label>
+        <select class="form-inp" id="pStu" style="padding:10px 13px"><option value="">Select student</option>${students.map(s=>`<option value="${s.id}" ${s.id==sid?'selected':''}>${s.first_name} ${s.last_name} (${s.student_id})</option>`).join('')}</select></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:13px">
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Amount (GHS)</label><input class="form-inp" id="pAmt" type="number" placeholder="e.g. 950"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Method</label>
+          <select class="form-inp" id="pMeth" style="padding:10px 13px"><option>Cash</option><option>Mobile Money</option><option>Bank Transfer</option><option>Cheque</option></select></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Term</label>
+          <select class="form-inp" id="pTerm" style="padding:10px 13px"><option>First Term</option><option>Second Term</option><option selected>Third Term</option></select></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Academic Year</label><input class="form-inp" id="pYear" value="2025-2026"></div>
+      </div>
+    </div>
+    <div class="modal-ft">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-gold" onclick="submitPayment()">💳 Record</button>
+    </div>
+  </div>`);
+}
+
+async function submitPayment(){
+  const sid=document.getElementById('pStu').value,amt=document.getElementById('pAmt').value;
+  if(!sid||!amt){toast('Select student and enter amount','e');return;}
+  try{const r=await _post('/api/finance/payments',{student_id:Number(sid),amount:Number(amt),payment_method:document.getElementById('pMeth').value,term:document.getElementById('pTerm').value,academic_year:document.getElementById('pYear').value});closeModal();toast('Payment recorded — '+r.receipt_number,'s');await load();}
+  catch(e){toast('Failed: '+e.message,'e');}
+}
+
+function exportCSV(){
+  const rows=[['Student','Student ID','Class','Total Fee','Paid','Balance','Status'],...filtered.map(r=>[r.first_name+' '+r.last_name,r.student_id,r.class_name,r.total_fee,r.amount_paid,r.amount_owed,r.status])];
+  const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(rows.map(r=>r.join(',')).join('\n'));a.download='fees_'+today()+'.csv';a.click();toast('Exported','s');
+}
+load();
+</script>
+</body>
+</html>

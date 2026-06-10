@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>SchoolERP — Teacher Profile</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/frontend/dashboard/css/admin_dashboard.css">
+  <style>
+    .profile-hero{background:linear-gradient(135deg,var(--bg1) 0%,var(--bg2) 100%);border:1px solid var(--b1);border-radius:16px;padding:28px;margin-bottom:18px;display:flex;align-items:center;gap:22px;flex-wrap:wrap;}
+    .info-grid{display:grid;grid-template-columns:1fr 1fr;gap:0;}
+    .info-item{padding:11px 16px;border-bottom:1px solid var(--b0);}
+    .info-item:nth-child(odd){border-right:1px solid var(--b0);}
+    .subject-tag{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;background:var(--violetdim);border:1px solid var(--violet);border-radius:6px;font-size:11.5px;font-weight:600;color:var(--violetb);margin:3px;}
+    .class-row{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--b0);}
+    .class-row:last-child{border-bottom:none;}
+    @media(max-width:600px){.info-grid{grid-template-columns:1fr;}.info-item:nth-child(odd){border-right:none;}}
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-wrap">
+    <div class="topbar">
+      <span class="tb-title">Teacher Profile</span>
+      <a href="/frontend/dashboard/admin-dashboard/admin_teachers.html" class="btn btn-ghost" style="font-size:11px">← Back</a>
+      <div style="flex:1"></div>
+      <div class="user-pill" id="topbarUser"></div>
+    </div>
+    <div class="main-content">
+      <div id="profileHero" class="profile-hero">
+        <div style="text-align:center;color:var(--t3);padding:20px">Loading…</div>
+      </div>
+
+      <div class="stats-grid" id="profileStats" style="grid-template-columns:repeat(4,1fr);margin-bottom:18px"></div>
+
+      <div class="tabs">
+        <div class="tab active" onclick="setTab('info',this)">Profile</div>
+        <div class="tab" onclick="setTab('classes',this)">Classes</div>
+        <div class="tab" onclick="setTab('subjects',this)">Subjects</div>
+      </div>
+
+      <div id="tabContent"></div>
+    </div>
+  </div>
+</div>
+<div id="globalModal" class="modal-ov" style="display:none"></div>
+<div class="toast-ctr" id="toastCtr"></div>
+<script src="/js/utils.js"></script>
+<script>
+if(!authGuard(['admin'])){}
+renderSidebar('teachers');
+
+const params=new URLSearchParams(window.location.search);
+const teacherId=params.get('id');
+let teacher=null, teacherSubjects=[], teacherClasses=[];
+
+async function load(){
+  if(!teacherId){toast('No teacher ID','e');return;}
+  try{
+    [teacher, teacherSubjects]=await Promise.all([
+      _get('/api/teachers/'+teacherId),
+      _get('/api/teachers/'+teacherId+'/subjects').catch(()=>[]),
+    ]);
+    // Get classes this teacher teaches
+    const allClasses=await _get('/api/classes');
+    teacherClasses=allClasses.filter(c=>
+      (teacher.teacher_id&&c.class_teacher_id===teacher.id)||
+      teacherSubjects.some(s=>s.class_id===c.id)
+    ).slice(0,5);
+
+    const initials=avInitials(teacher.first_name+' '+teacher.last_name);
+    const bg=avBg(teacher.first_name+' '+teacher.last_name);
+    document.getElementById('profileHero').innerHTML=`
+      <div style="width:72px;height:72px;border-radius:50%;background:${bg};display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;color:#09080A;flex-shrink:0;box-shadow:0 4px 16px rgba(0,0,0,.4)">${initials}</div>
+      <div style="flex:1">
+        <div style="font-family:var(--ff-d);font-size:24px;font-weight:700;color:var(--t0);margin-bottom:6px">${teacher.first_name} ${teacher.last_name}</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+          <span class="badge bg-v">${teacher.specialization||'—'}</span>
+          <span class="badge ${teacher.status==='active'?'bg-g':'bg-a'}">${teacher.status||'active'}</span>
+          <span style="font-family:monospace;font-size:11.5px;color:var(--goldb);background:var(--golddim);padding:2px 8px;border-radius:4px">${teacher.teacher_id}</span>
+        </div>
+        <div style="display:flex;gap:16px;flex-wrap:wrap">
+          ${teacher.phone?`<span style="font-size:12.5px;color:var(--t2)">📞 ${teacher.phone}</span>`:''}
+          ${teacher.email?`<span style="font-size:12.5px;color:var(--t2)">✉️ ${teacher.email}</span>`:''}
+          <span style="font-size:12.5px;color:var(--t2)">📅 Hired: ${fmtDate(teacher.hire_date)}</span>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-ghost" style="font-size:11px" onclick='editTeacherModal(${JSON.stringify(teacher).replace(/'/g,"&#39;")})'>✏️ Edit</button>
+      </div>`;
+
+    document.getElementById('profileStats').innerHTML=[
+      {lbl:'Teacher ID',val:teacher.teacher_id,ic:'🏷',col:'var(--blue)'},
+      {lbl:'Subjects',val:(teacher.subjects||'').split(',').filter(Boolean).length||teacherSubjects.length,ic:'📚',col:'var(--violet)'},
+      {lbl:'Qualification',val:teacher.qualification||'—',ic:'🎓',col:'var(--green)'},
+      {lbl:'Status',val:teacher.status||'active',ic:'✅',col:teacher.status==='active'?'var(--greenb)':'var(--amber)'},
+    ].map((s,i)=>`<div class="stat-card" style="animation-delay:${i*60}ms"><div class="stat-lbl">${s.lbl}<div class="stat-ic" style="background:${s.col}22;color:${s.col}">${s.ic}</div></div><div class="stat-val" style="font-size:${String(s.val).length>10?'14px':'18px'};color:${s.col}">${s.val}</div></div>`).join('');
+
+    setTab('info',document.querySelector('.tab.active'));
+  }catch(e){toast('Failed: '+e.message,'e');}
+}
+
+function setTab(tab,el){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  if(el)el.classList.add('active');
+  const c=document.getElementById('tabContent');
+  if(tab==='info') renderInfo(c);
+  else if(tab==='classes') renderClasses(c);
+  else if(tab==='subjects') renderSubjects(c);
+}
+
+function renderInfo(c){
+  c.innerHTML=`<div class="g2 fu">
+    <div class="panel">
+      <div class="panel-head"><div class="panel-title">Personal Information</div></div>
+      <div class="info-grid">${[
+        ['Teacher ID',teacher.teacher_id],['First Name',teacher.first_name],
+        ['Last Name',teacher.last_name],['Email',teacher.email||'—'],
+        ['Phone',teacher.phone||'—'],['Specialization',teacher.specialization||'—'],
+        ['Qualification',teacher.qualification||'—'],['Status',teacher.status||'active'],
+        ['Date of Birth',fmtDate(teacher.date_of_birth)],['Address',teacher.address||'—'],
+        ['Hire Date',fmtDate(teacher.hire_date)],['Salary',teacher.salary?ghs(teacher.salary):'—'],
+      ].map(([k,v])=>`<div class="info-item"><div style="font-size:10px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px">${k}</div><div style="font-size:13px;color:var(--t0)">${v}</div></div>`).join('')}</div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><div class="panel-title">Teaching Overview</div></div>
+      <div style="padding:18px">
+        <div style="margin-bottom:16px"><div style="font-size:11px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px">Subjects</div>
+          <div>${(teacher.subjects||'').split(',').filter(Boolean).map(s=>`<span class="subject-tag">📚 ${s.trim()}</span>`).join('')||'<span style="color:var(--t3);font-size:13px">No subjects assigned</span>'}</div>
+        </div>
+        ${teacher.salary?`<div style="background:var(--golddim);border:1px solid var(--goldb);border-radius:9px;padding:13px 16px;margin-top:14px">
+          <div style="font-size:10.5px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">Monthly Salary</div>
+          <div style="font-family:var(--ff-d);font-size:22px;font-weight:700;color:var(--goldb)">${ghs(teacher.salary)}</div>
+        </div>`:''}
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderClasses(c){
+  if(!teacherClasses.length){c.innerHTML='<div class="panel fu" style="padding:40px;text-align:center"><div style="font-size:32px;margin-bottom:12px">🏫</div><div style="color:var(--t2)">No classes assigned yet</div></div>';return;}
+  c.innerHTML=`<div class="panel fu">
+    <div class="panel-head"><div class="panel-title">Assigned Classes (${teacherClasses.length})</div></div>
+    <div style="padding:6px 16px 14px">
+      ${teacherClasses.map(cls=>`<div class="class-row">
+        <div style="width:38px;height:38px;border-radius:9px;background:var(--violetdim);display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0">🏫</div>
+        <div style="flex:1"><div style="font-size:13.5px;font-weight:600;color:var(--t0)">${cls.name}</div><div style="font-size:11.5px;color:var(--t2)">${cls.level_name||'—'} · ${cls.student_count||0} students</div></div>
+        <a href="/frontend/dashboard/admin-dashboard/admin_attendance.html" class="btn btn-ghost" style="font-size:11px">View →</a>
+      </div>`).join('')}
+    </div>
+  </div>`;
+}
+
+function renderSubjects(c){
+  const subjects=teacherSubjects.length?teacherSubjects:
+    (teacher.subjects||'').split(',').filter(Boolean).map((name,i)=>({id:i,name:name.trim()}));
+  c.innerHTML=`<div class="panel fu">
+    <div class="panel-head"><div class="panel-title">Subjects (${subjects.length})</div>
+      <button class="btn btn-gold" onclick="assignSubjectModal()" style="font-size:11px">+ Assign Subject</button>
+    </div>
+    <div class="dt-wrap"><table class="dt">
+      <thead><tr><th>Subject</th><th>Code</th><th>Category</th></tr></thead>
+      <tbody>${subjects.map(s=>`<tr>
+        <td style="font-weight:600;color:var(--t0)">${s.name||s.subject_name||'—'}</td>
+        <td><span style="font-family:monospace;font-size:11.5px;color:var(--goldb);background:var(--golddim);padding:2px 7px;border-radius:4px">${s.code||'—'}</span></td>
+        <td><span class="badge ${s.category==='core'?'bg-g':'bg-v'}">${s.category||'—'}</span></td>
+      </tr>`).join('')}
+      </tbody>
+    </table></div>
+  </div>`;
+}
+
+function editTeacherModal(t){
+  showModal(`<div class="modal-box">
+    <div class="modal-hd"><span class="modal-title">Edit Teacher</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+    <div class="modal-bd">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:13px">
+        <div class="form-grp" style="margin:0"><label class="form-lbl">First Name</label><input class="form-inp" id="ef" value="${t.first_name||''}"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Last Name</label><input class="form-inp" id="el" value="${t.last_name||''}"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Phone</label><input class="form-inp" id="ep" value="${t.phone||''}"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Email</label><input class="form-inp" id="ee" value="${t.email||''}"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Qualification</label><input class="form-inp" id="eq" value="${t.qualification||''}"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Status</label>
+          <select class="form-inp" id="est" style="padding:10px 13px">${['active','inactive','retired'].map(v=>`<option ${v===t.status?'selected':''}>${v}</option>`).join('')}</select></div>
+      </div>
+    </div>
+    <div class="modal-ft"><button class="btn btn-ghost" onclick="closeModal()">Cancel</button><button class="btn btn-gold" onclick="saveTeacher(${t.id})">Save</button></div>
+  </div>`);
+}
+
+async function saveTeacher(id){
+  const data={first_name:document.getElementById('ef').value,last_name:document.getElementById('el').value,phone:document.getElementById('ep').value||null,email:document.getElementById('ee').value||null,qualification:document.getElementById('eq').value||null,status:document.getElementById('est').value};
+  try{await _put('/api/teachers/'+id,data);closeModal();toast('Updated','s');await load();}
+  catch(e){toast('Failed: '+e.message,'e');}
+}
+
+function assignSubjectModal(){
+  showModal(`<div class="modal-box" style="max-width:400px">
+    <div class="modal-hd"><span class="modal-title">Assign Subject</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+    <div class="modal-bd"><p style="font-size:13px;color:var(--t1);margin-bottom:16px">Use the teacher management page to assign subjects and classes to this teacher.</p>
+    </div>
+    <div class="modal-ft"><a href="/frontend/dashboard/admin-dashboard/admin_teachers.html" class="btn btn-gold">Go to Teachers →</a></div>
+  </div>`);
+}
+
+load();
+</script>
+</body>
+</html>

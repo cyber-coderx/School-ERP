@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>SchoolERP — Timetable</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/frontend/dashboard/css/admin_dashboard.css">
+  <style>
+    .tt-grid{display:grid;grid-template-columns:80px repeat(5,1fr);gap:2px;background:var(--bg0);border:1px solid var(--b0);border-radius:10px;overflow:hidden;}
+    .tt-cell{padding:6px 8px;background:var(--bg1);min-height:68px;transition:background .15s;}
+    .tt-cell.header{background:var(--bg2);min-height:0;padding:10px 8px;font-size:10.5px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.06em;text-align:center;}
+    .tt-cell.time{background:var(--bg2);min-height:0;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;}
+    .tt-cell.has-entry{cursor:pointer;}
+    .tt-cell.has-entry:hover{background:var(--bg3);}
+    .tt-cell.empty{cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--t4);}
+    .tt-cell.empty:hover{background:var(--bg3);color:var(--t3);}
+    .entry-block{background:var(--violetdim);border:1px solid var(--violet);border-radius:6px;padding:6px 8px;height:100%;}
+    .entry-subj{font-size:12px;font-weight:700;color:var(--violetb);margin-bottom:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+    .entry-teacher{font-size:10.5px;color:var(--t2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+    .entry-room{font-size:10px;color:var(--t3);}
+    .color-math{background:var(--golddim);border-color:var(--goldb);}
+    .color-math .entry-subj{color:var(--goldb);}
+    .color-eng{background:var(--bluedim);border-color:var(--blue);}
+    .color-eng .entry-subj{color:var(--blueb);}
+    .color-sci{background:var(--greendim);border-color:var(--green);}
+    .color-sci .entry-subj{color:var(--greenb);}
+    .color-soc{background:var(--amberdim);border-color:var(--amber);}
+    .color-soc .entry-subj{color:var(--amber);}
+    .color-phy{background:var(--reddim);border-color:var(--red);}
+    .color-phy .entry-subj{color:var(--redb);}
+    @media print{.sidebar,.topbar,.panel-head button,.tabs,.filter-row,.tb-btn,.btn{display:none!important;}.tt-grid{border:1px solid #ccc;}.entry-block{background:#f5f5f5!important;border-color:#aaa!important;}}
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-wrap">
+    <div class="topbar">
+      <span class="tb-title">Timetable</span>
+      <span class="tb-date" id="todayDate"></span>
+      <button class="tb-btn" onclick="window.print()" title="Print">🖨</button>
+      <div class="user-pill" id="topbarUser"></div>
+    </div>
+    <div class="main-content">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:13px;margin-bottom:20px">
+        <div><div class="pg-title">Class Timetable</div><div class="pg-desc">Weekly schedule management</div></div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-ghost" onclick="clearClass()">🗑 Clear Timetable</button>
+          <button class="btn btn-gold" onclick="autoFill()">✨ Auto-Fill</button>
+        </div>
+      </div>
+
+      <!-- Class selector + view toggle -->
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:18px">
+        <div style="display:flex;align-items:center;gap:8px">
+          <label style="font-size:12px;font-weight:600;color:var(--t2)">Class</label>
+          <select class="fsel" id="classSelect" style="padding:8px 12px" onchange="loadTimetable()">
+            <option value="">Select class…</option>
+          </select>
+        </div>
+        <div class="tabs" style="margin:0">
+          <div class="tab active" onclick="setView('week',this)">Week View</div>
+          <div class="tab" onclick="setView('list',this)">List View</div>
+        </div>
+        <div style="flex:1"></div>
+        <div style="font-size:11.5px;color:var(--t2)">Click any empty slot to add a period</div>
+      </div>
+
+      <!-- Timetable -->
+      <div id="ttWrap" class="fu"></div>
+
+      <!-- Subject legend -->
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px" id="legend"></div>
+    </div>
+  </div>
+</div>
+<div id="globalModal" class="modal-ov" style="display:none"></div>
+<div class="toast-ctr" id="toastCtr"></div>
+<script src="/js/utils.js"></script>
+<script>
+if(!authGuard(['admin','teacher'])){}
+renderSidebar('timetable');
+document.getElementById('todayDate').textContent=new Date().toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+
+const DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday'];
+const PERIODS=[
+  {label:'P1',time:'7:00–7:40'},
+  {label:'P2',time:'7:40–8:20'},
+  {label:'P3',time:'8:20–9:00'},
+  {label:'Break',time:'9:00–9:20',isBreak:true},
+  {label:'P4',time:'9:20–10:00'},
+  {label:'P5',time:'10:00–10:40'},
+  {label:'P6',time:'10:40–11:20'},
+  {label:'Lunch',time:'11:20–12:00',isBreak:true},
+  {label:'P7',time:'12:00–12:40'},
+  {label:'P8',time:'12:40–1:20'},
+];
+
+const SUBJ_COLORS={'Mathematics':'color-math','Math':'color-math','English':'color-eng','English Language':'color-eng','Integrated Science':'color-sci','Science':'color-sci','Social Studies':'color-soc','Physical Education':'color-phy','PE':'color-phy'};
+function getColor(subj){return SUBJ_COLORS[subj]||'';}
+
+let classes=[], subjects=[], teachers=[], timetable={}, selClass=null, viewMode='week';
+
+async function init(){
+  [classes,subjects,teachers]=await Promise.all([_get('/api/classes'),_get('/api/subjects'),_get('/api/teachers')]);
+  const sel=document.getElementById('classSelect');
+  classes.forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=c.name+' ('+c.level_name+')';sel.appendChild(o);});
+  // Load saved timetable from localStorage
+  try{const saved=localStorage.getItem('schoolerp_timetable');if(saved)timetable=JSON.parse(saved);}catch(e){}
+}
+
+function setView(v,el){
+  viewMode=v;
+  document.querySelectorAll('.tabs .tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  renderTimetable();
+}
+
+function loadTimetable(){
+  selClass=document.getElementById('classSelect').value;
+  if(!selClass){document.getElementById('ttWrap').innerHTML='<div style="padding:40px;text-align:center;color:var(--t3)">Select a class to view its timetable</div>';return;}
+  renderTimetable();
+}
+
+function renderTimetable(){
+  if(!selClass){return;}
+  const cls=classes.find(c=>String(c.id)===String(selClass));
+  const key=`class_${selClass}`;
+  const tt=timetable[key]||{};
+
+  if(viewMode==='week'){
+    const rows=[
+      `<div class="tt-cell header">Period</div>`,
+      ...DAYS.map(d=>`<div class="tt-cell header">${d}</div>`),
+    ];
+    PERIODS.forEach(period=>{
+      if(period.isBreak){
+        rows.push(`<div class="tt-cell time" style="background:var(--bg0)"><div style="font-size:10px;font-weight:700;color:var(--goldb)">${period.label}</div><div style="font-size:9px;color:var(--t3)">${period.time}</div></div>`);
+        DAYS.forEach(()=>rows.push(`<div class="tt-cell" style="background:var(--bg0);min-height:32px;display:flex;align-items:center;justify-content:center"><div style="height:1px;width:60%;background:var(--b1)"></div></div>`));
+      }else{
+        rows.push(`<div class="tt-cell time"><div style="font-size:11.5px;font-weight:700;color:var(--t0)">${period.label}</div><div style="font-size:9px;color:var(--t3)">${period.time}</div></div>`);
+        DAYS.forEach(day=>{
+          const cellKey=`${day}_${period.label}`;
+          const entry=tt[cellKey];
+          if(entry){
+            rows.push(`<div class="tt-cell has-entry" onclick="editCell('${day}','${period.label}','${key}')">
+              <div class="entry-block ${getColor(entry.subject)}">
+                <div class="entry-subj">${entry.subject}</div>
+                <div class="entry-teacher">${entry.teacher||'—'}</div>
+                ${entry.room?`<div class="entry-room">📍 ${entry.room}</div>`:''}
+              </div>
+            </div>`);
+          }else{
+            rows.push(`<div class="tt-cell empty" onclick="editCell('${day}','${period.label}','${key}')"><span style="font-size:18px">+</span></div>`);
+          }
+        });
+      }
+    });
+    document.getElementById('ttWrap').innerHTML=`
+      <div style="margin-bottom:10px;font-size:13px;color:var(--t2)">${cls?.name||''} · ${cls?.level_name||''} Weekly Timetable</div>
+      <div class="tt-grid">${rows.join('')}</div>`;
+  }else{
+    // List view
+    const entries=[];
+    DAYS.forEach(day=>{PERIODS.filter(p=>!p.isBreak).forEach(p=>{const e=tt[`${day}_${p.label}`];if(e)entries.push({day,period:p.label,time:p.time,...e});});});
+    document.getElementById('ttWrap').innerHTML=`<div class="panel fu"><div class="panel-head"><div class="panel-title">${cls?.name||'—'} Timetable</div></div>
+      <div class="dt-wrap"><table class="dt"><thead><tr><th>Day</th><th>Period</th><th>Time</th><th>Subject</th><th>Teacher</th><th>Room</th><th></th></tr></thead>
+      <tbody>${entries.length?entries.map(e=>`<tr>
+        <td style="font-weight:600;color:var(--t0)">${e.day}</td>
+        <td><span class="badge bg-b">${e.period}</span></td>
+        <td style="font-family:monospace;font-size:11.5px;color:var(--t2)">${e.time}</td>
+        <td><span class="badge bg-v">${e.subject}</span></td>
+        <td style="font-size:12px">${e.teacher||'—'}</td>
+        <td style="font-size:12px;color:var(--t2)">${e.room||'—'}</td>
+        <td><button class="btn-ic" onclick="deleteEntry('${e.day}','${e.period}','${key}')" style="color:var(--redb)">🗑</button></td>
+      </tr>`).join(''):'<tr><td colspan="7" style="text-align:center;padding:30px;color:var(--t3)">No timetable entries</td></tr>'}
+      </tbody></table></div>
+    </div>`;
+  }
+
+  // Subject legend
+  const usedSubjects=[...new Set(Object.values(tt).map(e=>e.subject))];
+  document.getElementById('legend').innerHTML=usedSubjects.map(s=>`<div style="display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--t2);background:var(--bg2);padding:4px 9px;border-radius:6px"><div style="width:8px;height:8px;border-radius:2px;background:var(--violetb)"></div>${s}</div>`).join('');
+}
+
+function editCell(day,period,key){
+  const tt=timetable[key]||{};
+  const entry=tt[`${day}_${period}`]||{};
+  showModal(`<div class="modal-box">
+    <div class="modal-hd"><span class="modal-title">${day} · ${period}</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+    <div class="modal-bd">
+      <div class="form-grp"><label class="form-lbl">Subject</label>
+        <select class="form-inp" id="eSubj" style="padding:10px 13px">
+          <option value="">— Select Subject —</option>
+          ${subjects.map(s=>`<option value="${s.name}" ${s.name===entry.subject?'selected':''}>${s.name}</option>`).join('')}
+        </select></div>
+      <div class="form-grp"><label class="form-lbl">Teacher</label>
+        <select class="form-inp" id="eTeach" style="padding:10px 13px">
+          <option value="">— Select Teacher —</option>
+          ${teachers.filter(t=>t.status==='active').map(t=>`<option value="${t.first_name+' '+t.last_name}" ${''+t.first_name+' '+t.last_name===entry.teacher?'selected':''}>${t.first_name} ${t.last_name}</option>`).join('')}
+        </select></div>
+      <div class="form-grp" style="margin:0"><label class="form-lbl">Room (optional)</label>
+        <input class="form-inp" id="eRoom" value="${entry.room||''}" placeholder="e.g. Room 4A"></div>
+    </div>
+    <div class="modal-ft">
+      ${entry.subject?`<button class="btn" style="background:var(--reddim);color:var(--redb);border:1px solid var(--red)" onclick="deleteEntry('${day}','${period}','${key}');closeModal()">Remove</button>`:''}
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-gold" onclick="saveCell('${day}','${period}','${key}')">Save Period</button>
+    </div>
+  </div>`);
+}
+
+function saveCell(day,period,key){
+  const subj=document.getElementById('eSubj').value;
+  if(!subj){toast('Select a subject','e');return;}
+  if(!timetable[key])timetable[key]={};
+  timetable[key][`${day}_${period}`]={subject:subj,teacher:document.getElementById('eTeach').value||'',room:document.getElementById('eRoom').value||''};
+  saveTimetable();closeModal();renderTimetable();toast('Period saved','s');
+}
+
+function deleteEntry(day,period,key){
+  if(!timetable[key])return;
+  delete timetable[key][`${day}_${period}`];
+  saveTimetable();renderTimetable();toast('Entry removed','e');
+}
+
+function clearClass(){
+  if(!selClass){toast('Select a class first','e');return;}
+  if(!confirm('Clear entire timetable for this class?'))return;
+  delete timetable[`class_${selClass}`];
+  saveTimetable();renderTimetable();toast('Timetable cleared','e');
+}
+
+function autoFill(){
+  if(!selClass){toast('Select a class first','e');return;}
+  const key=`class_${selClass}`;
+  if(!timetable[key])timetable[key]={};
+  const subjectList=subjects.slice(0,6);
+  const teacherList=teachers.slice(0,6);
+  let si=0;
+  DAYS.forEach(day=>{
+    PERIODS.filter(p=>!p.isBreak).forEach(period=>{
+      const cellKey=`${day}_${period.label}`;
+      if(!timetable[key][cellKey]){
+        const s=subjectList[si%subjectList.length];
+        const t=teacherList[si%teacherList.length];
+        timetable[key][cellKey]={subject:s.name,teacher:t.first_name+' '+t.last_name,room:''};
+        si++;
+      }
+    });
+  });
+  saveTimetable();renderTimetable();toast('Timetable auto-filled','s');
+}
+
+function saveTimetable(){
+  try{localStorage.setItem('schoolerp_timetable',JSON.stringify(timetable));}catch(e){}
+}
+
+init().then(()=>{
+  document.getElementById('ttWrap').innerHTML='<div style="padding:40px;text-align:center;color:var(--t3)">← Select a class above to view or edit its timetable</div>';
+});
+</script>
+</body>
+</html>

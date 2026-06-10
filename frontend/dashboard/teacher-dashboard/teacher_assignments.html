@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>SchoolERP — Assignments</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/frontend/dashboard/css/admin_dashboard.css">
+  <style>
+    .acard{background:var(--bg1);border:1px solid var(--b1);border-radius:13px;padding:18px 20px;margin-bottom:11px;transition:all .2s;animation:fadeUp .3s ease-out both;}
+    .acard:hover{border-color:var(--b2);}
+    .priority-high{border-left:3px solid var(--redb);}
+    .priority-medium{border-left:3px solid var(--amber);}
+    .priority-low{border-left:3px solid var(--greenb);}
+    .due-badge{font-size:11px;font-weight:600;padding:3px 9px;border-radius:99px;}
+    .due-today{background:var(--reddim);color:var(--redb);}
+    .due-soon{background:var(--amberdim);color:var(--amber);}
+    .due-future{background:var(--greendim);color:var(--greenb);}
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-wrap">
+    <div class="topbar"><span class="tb-title">Assignments</span><div class="user-pill" id="topbarUser"></div></div>
+    <div class="main-content">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:13px;margin-bottom:22px">
+        <div><div class="pg-title">Assignments</div><div class="pg-desc" id="aDesc">Manage class assignments and homework</div></div>
+        <button class="btn btn-gold" onclick="openCreate()">➕ New Assignment</button>
+      </div>
+
+      <!-- Filter tabs -->
+      <div class="tabs" style="margin-bottom:16px">
+        <div class="tab active" onclick="filterTab('all',this)">All</div>
+        <div class="tab" onclick="filterTab('active',this)">Active</div>
+        <div class="tab" onclick="filterTab('due_today',this)">Due Today</div>
+        <div class="tab" onclick="filterTab('completed',this)">Completed</div>
+      </div>
+
+      <!-- Class filter -->
+      <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:16px" id="classPills"></div>
+
+      <!-- Assignments list -->
+      <div id="assignList"></div>
+    </div>
+  </div>
+</div>
+<div id="globalModal" class="modal-ov" style="display:none"></div>
+<div class="toast-ctr" id="toastCtr"></div>
+<script src="/js/utils.js"></script>
+<script>
+if(!authGuard(['teacher','admin'])){}
+renderSidebar('assignments');
+
+let classes=[], assignments=[], filterStatus='all', filterClass='';
+
+// Load from localStorage
+function loadAssignments(){ try{ return JSON.parse(localStorage.getItem('teacher_assignments')||'[]'); }catch(e){ return []; } }
+function saveAssignments(){ localStorage.setItem('teacher_assignments', JSON.stringify(assignments)); }
+
+async function init(){
+  classes = await _get('/api/classes');
+  assignments = loadAssignments();
+  if(!assignments.length) seedDemo();
+  renderClassPills();
+  render();
+}
+
+function seedDemo(){
+  const todayStr = today();
+  const soon = new Date(); soon.setDate(soon.getDate()+3); const soonStr = soon.toISOString().slice(0,10);
+  const later = new Date(); later.setDate(later.getDate()+10); const laterStr = later.toISOString().slice(0,10);
+  assignments = [
+    {id:1, title:'Chapter 5 Exercises', subject:'Mathematics', class_id:3, class_name:'Basic2', due_date:todayStr, priority:'high', desc:'Complete all exercises on pages 45-48.', status:'active', created:todayStr},
+    {id:2, title:'Reading Comprehension', subject:'English Language', class_id:4, class_name:'Basic3', due_date:soonStr, priority:'medium', desc:'Read "The Lost City" and answer questions 1–10.', status:'active', created:todayStr},
+    {id:3, title:'Science Project', subject:'Integrated Science', class_id:3, class_name:'Basic2', due_date:laterStr, priority:'low', desc:'Build a simple water cycle model using provided materials.', status:'active', created:todayStr},
+    {id:4, title:'Essay: My Community', subject:'Social Studies', class_id:5, class_name:'Basic4', due_date:laterStr, priority:'medium', desc:'Write a 200-word essay about your local community.', status:'completed', created:todayStr},
+  ];
+  saveAssignments();
+}
+
+function renderClassPills(){
+  const usedClasses = [...new Set(assignments.map(a=>a.class_name).filter(Boolean))];
+  document.getElementById('classPills').innerHTML = [
+    `<div class="role-pill ${!filterClass?'active':''}" onclick="setClassFilter('',this)">All Classes</div>`,
+    ...usedClasses.map(c=>`<div class="role-pill ${filterClass===c?'active':''}" onclick="setClassFilter('${c}',this)">${c}</div>`)
+  ].join('');
+}
+
+function setClassFilter(cls, el){
+  filterClass = cls;
+  document.querySelectorAll('.role-pill').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  render();
+}
+
+function filterTab(status, el){
+  filterStatus = status;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  render();
+}
+
+function render(){
+  const todayStr = today();
+  let filtered = assignments.filter(a => {
+    if(filterStatus==='active' && a.status!=='active') return false;
+    if(filterStatus==='completed' && a.status!=='completed') return false;
+    if(filterStatus==='due_today' && a.due_date!==todayStr) return false;
+    if(filterClass && a.class_name!==filterClass) return false;
+    return true;
+  });
+  document.getElementById('aDesc').textContent = `${filtered.length} assignment${filtered.length!==1?'s':''} · ${assignments.filter(a=>a.status==='active').length} active`;
+
+  if(!filtered.length){
+    document.getElementById('assignList').innerHTML = `<div class="panel" style="padding:50px;text-align:center">
+      <div style="font-size:36px;margin-bottom:12px">📋</div>
+      <div style="font-size:14px;font-weight:600;color:var(--t0);margin-bottom:6px">No assignments found</div>
+      <p style="font-size:13px;color:var(--t2);margin-bottom:16px">Create your first assignment for students.</p>
+      <button class="btn btn-gold" onclick="openCreate()">➕ Create Assignment</button>
+    </div>`;
+    return;
+  }
+
+  document.getElementById('assignList').innerHTML = filtered.map((a,i) => {
+    const daysUntil = Math.ceil((new Date(a.due_date)-new Date())/(1000*60*60*24));
+    const dueCls = daysUntil<=0?'due-today':daysUntil<=3?'due-soon':'due-future';
+    const dueLabel = daysUntil<0?`${Math.abs(daysUntil)}d overdue`:daysUntil===0?'Due today':daysUntil===1?'Due tomorrow':`Due in ${daysUntil}d`;
+    return `<div class="acard priority-${a.priority}" style="animation-delay:${i*40}ms">
+      <div style="display:flex;align-items:flex-start;gap:12px">
+        <div style="flex:1">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+            <div style="font-size:14px;font-weight:700;color:var(--t0)">${a.title}</div>
+            <span class="due-badge ${dueCls}">${dueLabel}</span>
+            ${a.status==='completed'?'<span class="badge bg-g">✓ Completed</span>':''}
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+            <span class="badge bg-v">${a.subject}</span>
+            <span class="badge bg-b">${a.class_name||'—'}</span>
+            <span class="badge ${a.priority==='high'?'bg-r':a.priority==='medium'?'bg-a':'bg-g'}">${a.priority} priority</span>
+          </div>
+          ${a.desc?`<div style="font-size:12.5px;color:var(--t1);line-height:1.5">${a.desc}</div>`:''}
+        </div>
+        <div style="display:flex;gap:5px;flex-shrink:0">
+          ${a.status==='active'?`<button class="btn btn-ghost" style="font-size:11px;padding:5px 10px" onclick="markComplete(${a.id})">✓ Done</button>`:''}
+          <button class="btn-ic" onclick="editAssignment(${a.id})" title="Edit">✏️</button>
+          <button class="btn-ic" onclick="deleteAssignment(${a.id})" title="Delete" style="color:var(--redb)">🗑</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+  renderClassPills();
+}
+
+// Draft auto-save for assignments (Section 6: draft_assignment_{classId} every 10s)
+let _assignDraftTimer = null;
+function startAssignmentDraft(classId) {
+  if (_assignDraftTimer) clearInterval(_assignDraftTimer);
+  _assignDraftTimer = setInterval(() => {
+    const title = document.getElementById('aTitle')?.value;
+    const subj = document.getElementById('aSubj')?.value;
+    const due = document.getElementById('aDue')?.value;
+    const desc = document.getElementById('aDesc')?.value;
+    if (title) DraftManager.save('assignment_'+(classId||'new'), { title, subj, due, desc });
+  }, 10000);
+}
+
+function openCreate(){
+  showModal(`<div class="modal-box">
+    <div class="modal-hd"><span class="modal-title">New Assignment</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+    <div class="modal-bd">
+      <div class="form-grp"><label class="form-lbl">Title</label><input class="form-inp" id="aTitle" placeholder="e.g. Chapter 5 Exercises"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:13px">
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Subject</label>
+          <input class="form-inp" id="aSubj" placeholder="e.g. Mathematics" list="subjList">
+          <datalist id="subjList"><option>Mathematics</option><option>English Language</option><option>Integrated Science</option><option>Social Studies</option><option>Physical Education</option></datalist>
+        </div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Class</label>
+          <select class="form-inp" id="aClass" style="padding:10px 13px"><option value="">Select class</option>${classes.map(c=>`<option value="${c.id}" data-name="${c.name}">${c.name}</option>`).join('')}</select></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Due Date</label><input class="form-inp" id="aDue" type="date" value="${today()}"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Priority</label>
+          <select class="form-inp" id="aPrio" style="padding:10px 13px"><option value="high">High</option><option value="medium" selected>Medium</option><option value="low">Low</option></select></div>
+      </div>
+      <div class="form-grp" style="margin-top:13px;margin-bottom:0"><label class="form-lbl">Instructions</label>
+        <textarea class="form-inp" id="aDesc" rows="3" placeholder="Describe the assignment in detail…" style="resize:vertical"></textarea></div>
+    </div>
+    <div class="modal-ft"><button class="btn btn-ghost" onclick="closeModal()">Cancel</button><button class="btn btn-gold" onclick="submitCreate()">Create</button></div>
+  </div>`);
+}
+
+function submitCreate(){
+  const title=document.getElementById('aTitle').value.trim();
+  if(!title){toast('Title required','e');return;}
+  const selClass=document.getElementById('aClass');
+  const cls = selClass.options[selClass.selectedIndex];
+  const maxId = assignments.length ? Math.max(...assignments.map(a=>a.id))+1 : 1;
+  assignments.push({
+    id: maxId, title, subject: document.getElementById('aSubj').value||'General',
+    class_id: Number(cls.value)||0, class_name: cls.dataset?.name||'—',
+    due_date: document.getElementById('aDue').value,
+    priority: document.getElementById('aPrio').value,
+    desc: document.getElementById('aDesc').value.trim(),
+    status: 'active', created: today()
+  });
+  saveAssignments(); closeModal(); toast('Assignment created','s'); render();
+}
+
+function editAssignment(id){
+  const a = assignments.find(x=>x.id===id);
+  if(!a) return;
+  showModal(`<div class="modal-box">
+    <div class="modal-hd"><span class="modal-title">Edit Assignment</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+    <div class="modal-bd">
+      <div class="form-grp"><label class="form-lbl">Title</label><input class="form-inp" id="eTitle" value="${a.title}"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:13px">
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Subject</label><input class="form-inp" id="eSubj" value="${a.subject}"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Due Date</label><input class="form-inp" id="eDue" type="date" value="${a.due_date}"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Priority</label>
+          <select class="form-inp" id="ePrio" style="padding:10px 13px">${['high','medium','low'].map(p=>`<option value="${p}" ${p===a.priority?'selected':''}>${p}</option>`).join('')}</select></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Status</label>
+          <select class="form-inp" id="eStat" style="padding:10px 13px"><option value="active" ${a.status==='active'?'selected':''}>Active</option><option value="completed" ${a.status==='completed'?'selected':''}>Completed</option></select></div>
+      </div>
+      <div class="form-grp" style="margin-top:13px;margin-bottom:0"><label class="form-lbl">Instructions</label>
+        <textarea class="form-inp" id="eDesc" rows="2" style="resize:vertical">${a.desc||''}</textarea></div>
+    </div>
+    <div class="modal-ft"><button class="btn btn-ghost" onclick="closeModal()">Cancel</button><button class="btn btn-gold" onclick="saveEdit(${id})">Save</button></div>
+  </div>`);
+}
+
+function saveEdit(id){
+  const a = assignments.find(x=>x.id===id);
+  if(!a) return;
+  a.title=document.getElementById('eTitle').value.trim()||a.title;
+  a.subject=document.getElementById('eSubj').value||a.subject;
+  a.due_date=document.getElementById('eDue').value;
+  a.priority=document.getElementById('ePrio').value;
+  a.status=document.getElementById('eStat').value;
+  a.desc=document.getElementById('eDesc').value.trim();
+  saveAssignments(); closeModal(); toast('Assignment updated','s'); render();
+}
+
+function markComplete(id){
+  const a=assignments.find(x=>x.id===id);
+  if(a){ a.status='completed'; saveAssignments(); toast('Marked as complete','s'); render(); }
+}
+
+function deleteAssignment(id){
+  if(!confirm('Delete this assignment?')) return;
+  assignments=assignments.filter(a=>a.id!==id);
+  saveAssignments(); toast('Deleted','e'); render();
+}
+
+init();
+</script>
+</body>
+</html>

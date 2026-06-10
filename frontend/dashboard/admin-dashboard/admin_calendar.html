@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>SchoolERP — Calendar</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/frontend/dashboard/css/admin_dashboard.css">
+  <style>
+    .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;background:var(--b0);border:1px solid var(--b0);border-radius:10px;overflow:hidden;}
+    .cal-day-hd{background:var(--bg2);padding:9px 6px;text-align:center;font-size:10.5px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.06em;}
+    .cal-day{background:var(--bg1);min-height:90px;padding:8px;cursor:pointer;transition:background .15s;position:relative;}
+    .cal-day:hover{background:var(--bg3);}
+    .cal-day.other-month{background:var(--bg0);opacity:.5;}
+    .cal-day.today{background:var(--golddim)!important;border:1px solid var(--goldb);}
+    .cal-day.today .day-num{color:var(--goldb);font-weight:700;}
+    .day-num{font-size:12.5px;font-weight:600;color:var(--t2);margin-bottom:4px;}
+    .cal-event{font-size:10px;font-weight:600;padding:2px 5px;border-radius:3px;margin-bottom:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;}
+    .ev-academic{background:var(--bluedim);color:var(--blueb);}
+    .ev-holiday{background:var(--greendim);color:var(--greenb);}
+    .ev-finance{background:var(--golddim);color:var(--goldb);}
+    .ev-staff{background:var(--violetdim);color:var(--violetb);}
+    .ev-exam{background:var(--reddim);color:var(--redb);}
+    .ev-general{background:var(--bg3);color:var(--t1);}
+    .upcoming-item{display:flex;gap:11px;padding:10px 0;border-bottom:1px solid var(--b0);}
+    .ev-dot{width:10px;height:10px;border-radius:50%;margin-top:5px;flex-shrink:0;}
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-wrap">
+    <div class="topbar">
+      <span class="tb-title">School Calendar</span>
+      <div style="display:flex;align-items:center;gap:8px">
+        <button class="tb-btn" onclick="changeMonth(-1)">‹</button>
+        <span id="monthLabel" style="font-size:13px;font-weight:600;color:var(--t0);min-width:120px;text-align:center"></span>
+        <button class="tb-btn" onclick="changeMonth(1)">›</button>
+        <button class="btn btn-ghost" style="font-size:11px" onclick="goToday()">Today</button>
+      </div>
+      <div style="flex:1"></div>
+      <div class="user-pill" id="topbarUser"></div>
+    </div>
+    <div class="main-content">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:13px;margin-bottom:20px">
+        <div><div class="pg-title">Academic Calendar</div><div class="pg-desc">School events, exams, and important dates</div></div>
+        <button class="btn btn-gold" onclick="openAddEvent()">➕ Add Event</button>
+      </div>
+
+      <div class="g3">
+        <!-- Calendar grid -->
+        <div>
+          <div class="cal-grid" id="calGrid"></div>
+          <!-- Category legend -->
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+            <div class="cal-event ev-academic" style="display:flex;align-items:center;gap:5px;font-size:11px;padding:3px 8px;cursor:pointer" onclick="toggleFilter('academic',this)"><div style="width:8px;height:8px;border-radius:50%;background:var(--blueb)"></div>Academic</div>
+            <div class="cal-event ev-exam" style="display:flex;align-items:center;gap:5px;font-size:11px;padding:3px 8px;cursor:pointer" onclick="toggleFilter('exam',this)"><div style="width:8px;height:8px;border-radius:50%;background:var(--redb)"></div>Exam</div>
+            <div class="cal-event ev-holiday" style="display:flex;align-items:center;gap:5px;font-size:11px;padding:3px 8px;cursor:pointer" onclick="toggleFilter('holiday',this)"><div style="width:8px;height:8px;border-radius:50%;background:var(--greenb)"></div>Holiday</div>
+            <div class="cal-event ev-finance" style="display:flex;align-items:center;gap:5px;font-size:11px;padding:3px 8px;cursor:pointer" onclick="toggleFilter('finance',this)"><div style="width:8px;height:8px;border-radius:50%;background:var(--goldb)"></div>Finance</div>
+            <div class="cal-event ev-staff" style="display:flex;align-items:center;gap:5px;font-size:11px;padding:3px 8px;cursor:pointer" onclick="toggleFilter('staff',this)"><div style="width:8px;height:8px;border-radius:50%;background:var(--violetb)"></div>Staff</div>
+            <div class="cal-event ev-general" style="display:flex;align-items:center;gap:5px;font-size:11px;padding:3px 8px;cursor:pointer" onclick="toggleFilter('general',this)"><div style="width:8px;height:8px;border-radius:50%;background:var(--t1)"></div>General</div>
+          </div>
+        </div>
+
+        <!-- Upcoming events panel -->
+        <div class="panel" style="align-self:start;position:sticky;top:70px">
+          <div class="panel-head"><div class="panel-title">Upcoming Events</div><div class="panel-sub" id="upcomingSub">Loading…</div></div>
+          <div style="padding:4px 16px 12px" id="upcomingList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="globalModal" class="modal-ov" style="display:none"></div>
+<div class="toast-ctr" id="toastCtr"></div>
+<script src="/js/utils.js"></script>
+<script>
+if(!authGuard(['admin','teacher'])){}
+renderSidebar('calendar');
+
+const EV_COLORS={academic:'var(--blueb)',exam:'var(--redb)',holiday:'var(--greenb)',finance:'var(--goldb)',staff:'var(--violetb)',general:'var(--t1)'};
+
+let activeFilters = new Set(); // empty = show all
+
+function toggleFilter(category, el) {
+  if (activeFilters.has(category)) {
+    activeFilters.delete(category);
+    el.style.opacity = '1';
+    el.style.filter = '';
+  } else {
+    activeFilters.add(category);
+    el.style.opacity = '0.45';
+    el.style.filter = 'grayscale(1)';
+  }
+  renderCalendar();
+}
+
+function getFilteredEvents() {
+  if (!activeFilters.size) return events;
+  // When filters are active, HIDE those categories (toggle = hide)
+  return events.filter(e => !activeFilters.has(e.category));
+}
+
+let currentDate=new Date();
+let events=JSON.parse(localStorage.getItem('schoolerp_calendar')||'[]');
+
+// Pre-seed with school-relevant events if empty
+if(!events.length){
+  const y=new Date().getFullYear();
+  events=[
+    {id:1,title:'Third Term Begins',date:`${y}-01-13`,category:'academic',desc:'Third term of 2025-2026 academic year commences.'},
+    {id:2,title:'Mid-Term Break',date:`${y}-03-10`,category:'holiday',desc:'Mid-term break. No classes.'},
+    {id:3,title:'PTA Meeting',date:`${y}-02-08`,category:'general',desc:'Parent-Teacher Association meeting at 3:00 PM in the assembly hall.'},
+    {id:4,title:'Fee Payment Deadline',date:`${y}-05-31`,category:'finance',desc:'Third term fee payment deadline.'},
+    {id:5,title:'Third Term Exams',date:`${y}-06-15`,category:'exam',desc:'Third term examinations begin. Duration: 2 weeks.'},
+    {id:6,title:'Speech & Prize Giving',date:`${y}-07-18`,category:'academic',desc:'Annual Speech and Prize Giving Day ceremony.'},
+    {id:7,title:'Long Vacation Begins',date:`${y}-07-25`,category:'holiday',desc:'Long vacation commences.'},
+    {id:8,title:'Staff Professional Development',date:`${y}-05-30`,category:'staff',desc:'All teaching staff mandatory workshop.'},
+    {id:9,title:'Sports Day',date:`${y}-06-07`,category:'general',desc:'Annual inter-class sports competition.'},
+    {id:10,title:'School Re-opens (Term 1)',date:`${y+1}-09-08`,category:'academic',desc:'First term of 2026-2027 academic year.'},
+  ];
+  saveEvents();
+}
+
+function saveEvents(){localStorage.setItem('schoolerp_calendar',JSON.stringify(events));}
+
+function goToday(){currentDate=new Date();renderCalendar();}
+function changeMonth(d){currentDate=new Date(currentDate.getFullYear(),currentDate.getMonth()+d,1);renderCalendar();}
+
+function renderCalendar(){
+  const y=currentDate.getFullYear(),m=currentDate.getMonth();
+  document.getElementById('monthLabel').textContent=new Date(y,m,1).toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+  const firstDay=(new Date(y,m,1).getDay()+6)%7; // Mon=0
+  const daysInMonth=new Date(y,m+1,0).getDate();
+  const today=new Date().toISOString().slice(0,10);
+
+  const cells=[
+    ...['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>`<div class="cal-day-hd">${d}</div>`),
+  ];
+  // Previous month padding
+  const prevDays=new Date(y,m,0).getDate();
+  for(let i=firstDay-1;i>=0;i--)cells.push(`<div class="cal-day other-month"><div class="day-num">${prevDays-i}</div></div>`);
+  // Current month
+  for(let d=1;d<=daysInMonth;d++){
+    const dateStr=`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const dayEvents=getFilteredEvents().filter(e=>e.date===dateStr);
+    const isToday=dateStr===today;
+    cells.push(`<div class="cal-day${isToday?' today':''}" onclick="showDay('${dateStr}')">
+      <div class="day-num">${d}</div>
+      ${dayEvents.slice(0,3).map(e=>`<div class="cal-event ev-${e.category}" title="${e.title}" onclick="event.stopPropagation();viewEvent(${e.id})">${e.title}</div>`).join('')}
+      ${dayEvents.length>3?`<div style="font-size:9.5px;color:var(--t3)">+${dayEvents.length-3} more</div>`:''}
+    </div>`);
+  }
+  // Next month padding (fill to 6 rows = 42 cells)
+  const totalCells=cells.length-7; // subtract header row
+  const remaining=(7-totalCells%7)%7;
+  for(let d=1;d<=remaining;d++)cells.push(`<div class="cal-day other-month"><div class="day-num">${d}</div></div>`);
+
+  document.getElementById('calGrid').innerHTML=cells.join('');
+
+  // Upcoming events
+  const now=new Date();
+  const upcoming=getFilteredEvents().filter(e=>new Date(e.date)>=now).sort((a,b)=>new Date(a.date)-new Date(b.date)).slice(0,8);
+  document.getElementById('upcomingSub').textContent=`${upcoming.length} events ahead`;
+  document.getElementById('upcomingList').innerHTML=upcoming.length?upcoming.map(e=>`
+    <div class="upcoming-item" onclick="viewEvent(${e.id})" style="cursor:pointer" onmouseover="this.style.background='var(--bg2)'" onmouseout="this.style.background=''">
+      <div class="ev-dot" style="background:${EV_COLORS[e.category]||'var(--t1)'}"></div>
+      <div style="flex:1">
+        <div style="font-size:12.5px;font-weight:600;color:var(--t0);margin-bottom:3px">${e.title}</div>
+        <div style="font-size:11px;color:var(--t2)">${fmtDate(e.date)} · <span style="text-transform:capitalize">${e.category}</span></div>
+      </div>
+    </div>`).join(''):'<div style="padding:20px;text-align:center;color:var(--t3)">No upcoming events</div>';
+}
+
+function showDay(dateStr){
+  const dayEvents=getFilteredEvents().filter(e=>e.date===dateStr);
+  if(!dayEvents.length){openAddEvent(dateStr);return;}
+  showModal(`<div class="modal-box">
+    <div class="modal-hd"><span class="modal-title">${fmtDate(dateStr)}</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+    <div class="modal-bd">
+      ${dayEvents.map(e=>`<div style="padding:12px;background:var(--bg2);border-radius:8px;margin-bottom:9px">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:5px">
+          <div style="width:8px;height:8px;border-radius:50%;background:${EV_COLORS[e.category]}"></div>
+          <div style="font-size:13.5px;font-weight:700;color:var(--t0)">${e.title}</div>
+          <span class="badge ev-${e.category}" style="font-size:9.5px;text-transform:capitalize;margin-left:auto">${e.category}</span>
+        </div>
+        ${e.desc?`<div style="font-size:12.5px;color:var(--t1);line-height:1.5">${e.desc}</div>`:''}
+        <button class="btn btn-ghost" style="font-size:10.5px;margin-top:8px" onclick="deleteEvent(${e.id})">🗑 Remove</button>
+      </div>`).join('')}
+    </div>
+    <div class="modal-ft"><button class="btn btn-ghost" onclick="closeModal();openAddEvent('${dateStr}')">+ Add Event</button><button class="btn btn-gold" onclick="closeModal()">Done</button></div>
+  </div>`);
+}
+
+function viewEvent(id){
+  const e=events.find(ev=>ev.id===id);if(!e)return;
+  showModal(`<div class="modal-box" style="max-width:420px">
+    <div class="modal-hd"><span class="modal-title">Event Details</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+    <div class="modal-bd">
+      <div style="display:flex;align-items:center;gap:9px;margin-bottom:14px">
+        <div class="cal-event ev-${e.category}" style="padding:3px 9px">${e.category}</div>
+        <div style="font-size:12.5px;color:var(--t2)">${fmtDate(e.date)}</div>
+      </div>
+      <div style="font-family:var(--ff-d);font-size:18px;font-weight:700;color:var(--t0);margin-bottom:10px">${e.title}</div>
+      ${e.desc?`<div style="font-size:13px;color:var(--t1);line-height:1.6">${e.desc}</div>`:''}
+    </div>
+    <div class="modal-ft"><button class="btn" style="background:var(--reddim);color:var(--redb);border:1px solid var(--red)" onclick="deleteEvent(${e.id})">🗑 Delete</button><button class="btn btn-gold" onclick="closeModal()">Close</button></div>
+  </div>`);
+}
+
+function openAddEvent(preDate){
+  showModal(`<div class="modal-box">
+    <div class="modal-hd"><span class="modal-title">Add Calendar Event</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+    <div class="modal-bd">
+      <div class="form-grp"><label class="form-lbl">Event Title</label><input class="form-inp" id="evTitle" placeholder="e.g. End of Term Exams"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:13px">
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Date</label><input class="form-inp" id="evDate" type="date" value="${preDate||today()}"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Category</label>
+          <select class="form-inp" id="evCat" style="padding:10px 13px">
+            ${['academic','exam','holiday','finance','staff','general'].map(c=>`<option value="${c}">${c.charAt(0).toUpperCase()+c.slice(1)}</option>`).join('')}
+          </select></div>
+      </div>
+      <div class="form-grp" style="margin:0"><label class="form-lbl">Description (optional)</label>
+        <textarea class="form-inp" id="evDesc" rows="2" placeholder="Details about this event…" style="resize:vertical"></textarea></div>
+    </div>
+    <div class="modal-ft"><button class="btn btn-ghost" onclick="closeModal()">Cancel</button><button class="btn btn-gold" onclick="submitEvent()">Add Event</button></div>
+  </div>`);
+}
+
+function submitEvent(){
+  const title=document.getElementById('evTitle').value.trim();
+  const date=document.getElementById('evDate').value;
+  if(!title||!date){toast('Title and date required','e');return;}
+  const maxId=events.length?Math.max(...events.map(e=>e.id)):0;
+  events.push({id:maxId+1,title,date,category:document.getElementById('evCat').value,desc:document.getElementById('evDesc').value.trim()});
+  saveEvents();closeModal();renderCalendar();toast('Event added','s');
+}
+
+function deleteEvent(id){
+  events=events.filter(e=>e.id!==id);
+  saveEvents();closeModal();renderCalendar();toast('Event removed','e');
+}
+
+renderCalendar();
+</script>
+</body>
+</html>

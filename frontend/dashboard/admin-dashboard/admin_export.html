@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>SchoolERP — Data Export</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/frontend/dashboard/css/admin_dashboard.css">
+  <style>
+    .export-card{background:var(--bg1);border:1px solid var(--b1);border-radius:13px;padding:18px 20px;cursor:pointer;transition:all .25s;display:flex;align-items:center;gap:14px;}
+    .export-card:hover{border-color:var(--goldb);background:var(--golddim);transform:translateY(-1px);}
+    .export-icon{width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+    .export-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;margin-bottom:20px;}
+    .prog-bar{height:6px;background:var(--bg4);border-radius:99px;overflow:hidden;margin:8px 0;}
+    .prog-fill-anim{height:100%;background:linear-gradient(90deg,var(--gold),var(--goldb));border-radius:99px;animation:progress 2s ease-out forwards;}
+    @keyframes progress{from{width:0}to{width:100%}}
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-wrap">
+    <div class="topbar">
+      <span class="tb-title">Data Export</span>
+      <span class="tb-date" id="todayDate"></span>
+      <div class="user-pill" id="topbarUser"></div>
+    </div>
+    <div class="main-content">
+      <div style="margin-bottom:22px">
+        <div class="pg-title">Data Export &amp; Backup</div>
+        <div class="pg-desc">Download your school data in CSV or JSON format</div>
+      </div>
+
+      <!-- Quick exports -->
+      <p style="font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--t3);margin-bottom:12px">Quick Exports (CSV)</p>
+      <div class="export-grid">
+        <div class="export-card" onclick="exportStudents()"><div class="export-icon" style="background:var(--blue)22;color:var(--blue)">🎓</div><div style="flex:1"><div style="font-size:13.5px;font-weight:700;color:var(--t0);margin-bottom:3px">All Students</div><div style="font-size:12px;color:var(--t2)">Student roster with class &amp; guardian info</div></div><div style="font-size:11px;color:var(--goldb);font-weight:600">CSV ⬇</div></div>
+        <div class="export-card" onclick="exportTeachers()"><div class="export-icon" style="background:var(--violet)22;color:var(--violet)">🧑‍🏫</div><div style="flex:1"><div style="font-size:13.5px;font-weight:700;color:var(--t0);margin-bottom:3px">All Teachers</div><div style="font-size:12px;color:var(--t2)">Staff list with subjects and qualifications</div></div><div style="font-size:11px;color:var(--goldb);font-weight:600">CSV ⬇</div></div>
+        <div class="export-card" onclick="exportPayments()"><div class="export-icon" style="background:var(--greenb)22;color:var(--greenb)">💰</div><div style="flex:1"><div style="font-size:13.5px;font-weight:700;color:var(--t0);margin-bottom:3px">Payment Records</div><div style="font-size:12px;color:var(--t2)">All fee payments with receipts</div></div><div style="font-size:11px;color:var(--goldb);font-weight:600">CSV ⬇</div></div>
+        <div class="export-card" onclick="exportResults()"><div class="export-icon" style="background:var(--goldb)22;color:var(--goldb)">📊</div><div style="flex:1"><div style="font-size:13.5px;font-weight:700;color:var(--t0);margin-bottom:3px">Exam Results</div><div style="font-size:12px;color:var(--t2)">All results from the latest exam</div></div><div style="font-size:11px;color:var(--goldb);font-weight:600">CSV ⬇</div></div>
+        <div class="export-card" onclick="exportAttendance()"><div class="export-icon" style="background:var(--amber)22;color:var(--amber)">📅</div><div style="flex:1"><div style="font-size:13.5px;font-weight:700;color:var(--t0);margin-bottom:3px">Attendance Summary</div><div style="font-size:12px;color:var(--t2)">Class-level attendance rates</div></div><div style="font-size:11px;color:var(--goldb);font-weight:600">CSV ⬇</div></div>
+        <div class="export-card" onclick="exportFees()"><div class="export-icon" style="background:var(--redb)22;color:var(--redb)">📋</div><div style="flex:1"><div style="font-size:13.5px;font-weight:700;color:var(--t0);margin-bottom:3px">Fee Structure</div><div style="font-size:12px;color:var(--t2)">Term fee breakdown by class</div></div><div style="font-size:11px;color:var(--goldb);font-weight:600">CSV ⬇</div></div>
+        <div class="export-card" onclick="exportExpenses()"><div class="export-icon" style="background:var(--violetb)22;color:var(--violetb)">📉</div><div style="flex:1"><div style="font-size:13.5px;font-weight:700;color:var(--t0);margin-bottom:3px">Expense Records</div><div style="font-size:12px;color:var(--t2)">All school expenditures by category</div></div><div style="font-size:11px;color:var(--goldb);font-weight:600">CSV ⬇</div></div>
+        <div class="export-card" onclick="exportStaff()"><div class="export-icon" style="background:var(--t1)22;color:var(--t1)">🧮</div><div style="flex:1"><div style="font-size:13.5px;font-weight:700;color:var(--t0);margin-bottom:3px">Staff / Payroll</div><div style="font-size:12px;color:var(--t2)">Non-teaching staff with salary data</div></div><div style="font-size:11px;color:var(--goldb);font-weight:600">CSV ⬇</div></div>
+      </div>
+
+      <!-- Full backup -->
+      <p style="font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--t3);margin-bottom:12px">Full System Backup</p>
+      <div class="panel fu">
+        <div class="panel-head">
+          <div><div class="panel-title">Complete Data Backup</div><div class="panel-sub">Export all school data as a single JSON file</div></div>
+          <button class="btn btn-gold" onclick="fullBackup()">📦 Download Backup</button>
+        </div>
+        <div style="padding:16px">
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px" id="backupStats"></div>
+          <div id="backupProgress" style="display:none;margin-top:14px">
+            <div style="font-size:12.5px;color:var(--t1);margin-bottom:6px" id="backupMsg">Preparing backup…</div>
+            <div class="prog-bar"><div class="prog-fill-anim"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Import info -->
+      <div class="panel fu" style="margin-top:14px;animation-delay:60ms">
+        <div class="panel-head"><div class="panel-title">Import Data</div></div>
+        <div style="padding:18px;display:flex;align-items:center;gap:18px;flex-wrap:wrap">
+          <div style="font-size:32px">📥</div>
+          <div style="flex:1">
+            <div style="font-size:13.5px;font-weight:600;color:var(--t0);margin-bottom:5px">Bulk Student Import</div>
+            <div style="font-size:12.5px;color:var(--t2);margin-bottom:12px">Upload a CSV file to enroll multiple students at once. Supports up to 1,000 students per import.</div>
+            <a href="/frontend/dashboard/admin-dashboard/admin_import.html" class="btn btn-gold" style="text-decoration:none">📥 Go to Bulk Import →</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="toast-ctr" id="toastCtr"></div>
+<script src="/js/utils.js"></script>
+<script>
+if(!authGuard(['admin'])){}
+renderSidebar('export');
+document.getElementById('todayDate').textContent=new Date().toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+
+function dlCSV(rows, filename) {
+  const csv = rows.map(r=>r.map(v=>String(v||'').includes(',')?'"'+v+'"':v).join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
+  a.download = filename+'_'+today()+'.csv';
+  a.click();
+  toast(filename+' exported','s');
+}
+
+async function loadStats() {
+  try {
+    const [s,t,c,p,ex]=await Promise.all([_get('/api/students'),_get('/api/teachers'),_get('/api/classes'),_get('/api/finance/payments'),_get('/api/results/exams')]);
+    document.getElementById('backupStats').innerHTML=[
+      {lbl:'Students',val:s.length,col:'var(--blue)'},
+      {lbl:'Teachers',val:t.length,col:'var(--violet)'},
+      {lbl:'Payments',val:p.length,col:'var(--greenb)'},
+      {lbl:'Exams',val:ex.length,col:'var(--goldb)'},
+    ].map(item=>`<div style="background:var(--bg2);border-radius:9px;padding:12px;text-align:center"><div style="font-family:var(--ff-d);font-size:20px;font-weight:700;color:${item.col}">${item.val}</div><div style="font-size:10.5px;color:var(--t3);text-transform:uppercase;letter-spacing:.05em;margin-top:3px">${item.lbl}</div></div>`).join('');
+  } catch(e){}
+}
+
+async function exportStudents() {
+  const data=await _get('/api/students');
+  dlCSV([['Student ID','First Name','Last Name','Gender','Date of Birth','Class','Level','Phone','Email','Guardian','Guardian Phone','Status','Enrolled'],...data.map(s=>[s.student_id,s.first_name,s.last_name,s.gender,s.date_of_birth,s.class_name,s.level_name,s.phone,s.email,s.guardian_name,s.guardian_phone,s.status,s.enrollment_date])],'students');
+}
+
+async function exportTeachers() {
+  const data=await _get('/api/teachers');
+  dlCSV([['Teacher ID','First Name','Last Name','Email','Phone','Qualification','Specialization','Subjects','Status','Hire Date','Salary'],...data.map(t=>[t.teacher_id,t.first_name,t.last_name,t.email,t.phone,t.qualification,t.specialization,t.subjects,t.status,t.hire_date,t.salary])],'teachers');
+}
+
+async function exportPayments() {
+  const data=await _get('/api/finance/payments');
+  dlCSV([['Receipt No','Student ID','Student','Amount','Method','Term','Academic Year','Date'],...data.map(p=>[p.receipt_number,p.student_id,p.first_name+' '+p.last_name,p.amount,p.payment_method,p.term,p.academic_year,p.payment_date])],'payments');
+}
+
+async function exportResults() {
+  const exams=await _get('/api/results/exams');
+  if(!exams.length){toast('No exams found','e');return;}
+  const data=await _get('/api/results/exam/'+exams[0].id);
+  dlCSV([['Student ID','Student','Class','Subject','Score','Grade'],...data.map(r=>[r.student_id,r.first_name+' '+r.last_name,r.class_name,r.subject_name,r.score,r.grade])],'results_'+exams[0].name.replace(/\s+/g,'_'));
+}
+
+async function exportAttendance() {
+  const classes=await _get('/api/classes');
+  dlCSV([['Class','Level','Students','Recorded Days (sample)'],...classes.map(c=>[c.name,c.level_name,c.student_count,'See attendance report'])],'attendance_summary');
+}
+
+async function exportFees() {
+  const data=await _get('/api/finance/fee-structure');
+  dlCSV([['Class','Term','Academic Year','Tuition Fee','Other Fees','Total Fee'],...data.map(f=>[f.class_name,f.term,f.academic_year,f.tuition_fee,f.other_fees,f.total_fee])],'fee_structure');
+}
+
+async function exportExpenses() {
+  const data=await _get('/api/expenses');
+  dlCSV([['Description','Category','Amount','Date'],...data.map(e=>[e.description,e.category,e.amount,e.expense_date||e.date])],'expenses');
+}
+
+async function exportStaff() {
+  const data=await _get('/api/payroll/staff');
+  dlCSV([['Staff ID','Name','Role','Department','Phone','Email','Salary','Status'],...data.map(s=>[s.staff_id,s.first_name+' '+s.last_name,s.role,s.department,s.phone,s.email,s.net_salary||s.salary,s.status])],'staff');
+}
+
+async function fullBackup() {
+  const prog=document.getElementById('backupProgress');
+  const msg=document.getElementById('backupMsg');
+  prog.style.display='block';
+  const datasets=[
+    ['students','/api/students'],['teachers','/api/teachers'],
+    ['classes','/api/classes'],['subjects','/api/subjects'],
+    ['announcements','/api/announcements'],['exams','/api/results/exams'],
+    ['payments','/api/finance/payments'],['feeStructure','/api/finance/fee-structure'],
+    ['expenses','/api/expenses'],['staff','/api/payroll/staff'],
+  ];
+  const backup={meta:{version:'SchoolERP v2.4',exported:new Date().toISOString(),school:'SchoolERP Academy'},data:{}};
+  for(const[key,path] of datasets){
+    msg.textContent=`Exporting ${key}…`;
+    try{backup.data[key]=await _get(path);}catch(e){backup.data[key]=[];}
+    await new Promise(r=>setTimeout(r,100));
+  }
+  msg.textContent='Preparing download…';
+  const json=JSON.stringify(backup,null,2);
+  const a=document.createElement('a');
+  a.href='data:application/json;charset=utf-8,'+encodeURIComponent(json);
+  a.download='schoolerp_backup_'+today()+'.json';
+  a.click();
+  toast(`Backup downloaded — ${Object.values(backup.data).reduce((a,v)=>a+(Array.isArray(v)?v.length:0),0)} total records`,'s');
+  prog.style.display='none';
+}
+
+loadStats();
+</script>
+</body>
+</html>

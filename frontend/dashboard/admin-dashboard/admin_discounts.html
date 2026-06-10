@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>SchoolERP — Fee Discounts & Scholarships</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/frontend/dashboard/css/admin_dashboard.css">
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-wrap">
+    <div class="topbar"><span class="tb-title">Fee Discounts & Scholarships</span><div class="user-pill" id="topbarUser"></div></div>
+    <div class="main-content">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:13px;margin-bottom:22px">
+        <div><div class="pg-title">Fee Discounts & Scholarships</div><div class="pg-desc">Manage fee waivers, scholarships, and concessions per student</div></div>
+        <button class="btn btn-gold" onclick="openGrant()">+ Grant Discount</button>
+      </div>
+
+      <!-- Search -->
+      <div class="panel fu" style="margin-bottom:14px">
+        <div style="padding:14px 16px;display:flex;gap:10px;align-items:center">
+          <input class="form-inp fsel" id="stuSearch" placeholder="Search student by name or ID…" oninput="filterDiscounts()" style="flex:1;padding:9px 13px">
+          <select class="fsel" id="typeFilter" onchange="filterDiscounts()" style="padding:9px 12px">
+            <option value="">All Types</option>
+            <option>Scholarship</option><option>Sibling Discount</option>
+            <option>Staff Ward</option><option>Hardship Waiver</option><option>Other</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="panel fu">
+        <div class="panel-head"><div class="panel-title">Active Discounts</div><div class="panel-sub" id="discCount">Loading…</div></div>
+        <div class="dt-wrap"><table class="dt">
+          <thead><tr><th>Student</th><th>Type</th><th>Scope</th><th>Discount</th><th>Term</th><th>Approved By</th><th></th></tr></thead>
+          <tbody id="discBody"></tbody>
+        </table></div>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="globalModal" class="modal-ov" style="display:none"></div>
+<div class="toast-ctr" id="toastCtr"></div>
+<script src="/js/utils.js"></script>
+<script>
+if(!authGuard(['admin','finance'])){}
+renderSidebar('discounts');
+
+let allDiscs=[], students=[];
+
+async function load(){
+  students = await _get('/api/students');
+  // Load all discounts (admin view - fetch per student is impractical, fetch all via admin endpoint)
+  const discsByStudent = await Promise.allSettled(students.slice(0,20).map(s=>_get('/api/discounts/student/'+s.id)));
+  allDiscs = discsByStudent.flatMap((r,i)=>{
+    if(r.status==='fulfilled') return r.value.map(d=>({...d,student_name:students[i].first_name+' '+students[i].last_name,student_sid:students[i].student_id}));
+    return [];
+  });
+  document.getElementById('discCount').textContent = allDiscs.length + ' discounts active';
+  renderDiscs(allDiscs);
+}
+
+function renderDiscs(data){
+  document.getElementById('discBody').innerHTML = data.length
+    ? data.map(d=>`<tr>
+        <td><div style="font-weight:600;color:var(--t0)">${d.student_name||'—'}</div><div style="font-size:11px;color:var(--t2)">${d.student_sid||''}</div></td>
+        <td><span class="badge ${d.discount_type==='Scholarship'?'bg-g':d.discount_type==='Staff Ward'?'bg-b':'bg-v'}">${d.discount_type}</span></td>
+        <td style="font-size:12.5px">${d.scope}</td>
+        <td style="font-weight:700;color:var(--greenb)">${d.discount_percent?d.discount_percent+'%':d.fixed_amount?'GHS '+d.fixed_amount:'-'}</td>
+        <td style="font-size:12px">${d.term} ${d.academic_year}</td>
+        <td style="font-size:12px;color:var(--t2)">User #${d.approved_by}</td>
+        <td><button class="btn-ic" style="color:var(--redb)" onclick="removeDisc(${d.id})">🗑</button></td>
+      </tr>`).join('')
+    : '<tr><td colspan="7" style="text-align:center;padding:30px;color:var(--t3)">No discounts found</td></tr>';
+}
+
+function filterDiscounts(){
+  const q=document.getElementById('stuSearch').value.toLowerCase();
+  const type=document.getElementById('typeFilter').value;
+  const filtered=allDiscs.filter(d=>(!q||(d.student_name||'').toLowerCase().includes(q)||(d.student_sid||'').toLowerCase().includes(q))&&(!type||d.discount_type===type));
+  renderDiscs(filtered);
+}
+
+function openGrant(){
+  const settings = JSON.parse(localStorage.getItem('schoolerp_info')||'{}');
+  const curTerm = settings.current_term || 'Term 3';
+  const curYear = settings.current_academic_year || '2025/2026';
+  showModal(`<div class="modal-box">
+    <div class="modal-hd"><span class="modal-title">Grant Discount / Scholarship</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+    <div class="modal-bd">
+      <div class="form-grp"><label class="form-lbl">Student</label>
+        <select class="form-inp" id="dStu" style="padding:10px 13px">
+          <option value="">Select student…</option>
+          ${students.map(s=>`<option value="${s.id}">${s.first_name} ${s.last_name} (${s.student_id})</option>`).join('')}
+        </select></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Type</label>
+          <select class="form-inp" id="dType" style="padding:10px 13px">
+            <option>Scholarship</option><option>Sibling Discount</option>
+            <option>Staff Ward</option><option>Hardship Waiver</option><option>Other</option>
+          </select></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Scope</label>
+          <select class="form-inp" id="dScope" style="padding:10px 13px">
+            <option>Full Term</option><option>Specific Fee Type</option><option>Fixed Amount</option>
+          </select></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Discount %</label><input class="form-inp" id="dPct" type="number" min="0" max="100" placeholder="e.g. 50"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Fixed Amount (GHS)</label><input class="form-inp" id="dAmt" type="number" min="0" placeholder="e.g. 200"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Term</label><input class="form-inp" id="dTerm" value="${curTerm}"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Academic Year</label><input class="form-inp" id="dYear" value="${curYear}"></div>
+      </div>
+      <div class="form-grp" style="margin-top:12px;margin-bottom:0"><label class="form-lbl">Reason</label><textarea class="form-inp" id="dReason" rows="2" placeholder="Brief reason for discount…" style="resize:vertical"></textarea></div>
+    </div>
+    <div class="modal-ft"><button class="btn btn-ghost" onclick="closeModal()">Cancel</button><button class="btn btn-gold" onclick="submitDisc()">Grant</button></div>
+  </div>`);
+}
+
+async function submitDisc(){
+  const sid=document.getElementById('dStu').value;
+  if(!sid){toast('Select a student','e');return;}
+  const data={student_id:Number(sid),discount_type:document.getElementById('dType').value,scope:document.getElementById('dScope').value,discount_percent:document.getElementById('dPct').value||null,fixed_amount:document.getElementById('dAmt').value||null,term:document.getElementById('dTerm').value,academic_year:document.getElementById('dYear').value,reason:document.getElementById('dReason').value};
+  try{await _post('/api/discounts',data);closeModal();toast('Discount granted','s');await load();}
+  catch(e){toast('Failed: '+e.message,'e');}
+}
+
+async function removeDisc(id){
+  if(!confirm('Remove this discount?')) return;
+  try{await _del('/api/discounts/'+id);toast('Discount removed','e');await load();}
+  catch(e){toast('Failed: '+e.message,'e');}
+}
+
+load();
+</script>
+</body>
+</html>

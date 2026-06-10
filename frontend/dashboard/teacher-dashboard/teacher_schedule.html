@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>SchoolERP — My Schedule</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/frontend/dashboard/css/admin_dashboard.css">
+  <style>
+    .sched-grid{display:grid;grid-template-columns:80px repeat(5,1fr);gap:0;border:1px solid var(--b1);border-radius:10px;overflow:hidden}
+    .sched-hd{background:var(--bg2);padding:10px;text-align:center;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--t2);border-bottom:1px solid var(--b1)}
+    .sched-cell{padding:8px;border-right:1px solid var(--b0);border-bottom:1px solid var(--b0);min-height:60px;font-size:12px}
+    .sched-period{background:var(--bg2);font-size:10.5px;font-weight:700;color:var(--t2);text-align:center;padding:8px 4px;border-right:1px solid var(--b1)}
+    .sched-item{background:var(--violetdim);border-left:3px solid var(--violetb);border-radius:5px;padding:6px 8px;margin-bottom:4px}
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-wrap">
+    <div class="topbar"><span class="tb-title">My Schedule</span><div class="user-pill" id="topbarUser"></div></div>
+    <div class="main-content">
+      <div style="margin-bottom:20px"><div class="pg-title">My Teaching Schedule</div><div class="pg-desc" id="schedDesc">Weekly timetable</div></div>
+      <div id="schedWrap"><div style="text-align:center;padding:40px;color:var(--t3)">Loading schedule…</div></div>
+    </div>
+  </div>
+</div>
+<div class="toast-ctr" id="toastCtr"></div>
+<script src="/js/utils.js"></script>
+<script>
+if(!authGuard(['teacher','admin'])){}
+renderSidebar('tclasses');
+
+const DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday'];
+
+async function load(){
+  try{
+    const me=await _get('/api/teachers/me');
+    const schedules=await _get('/api/schedules/me').catch(()=>[]);
+    
+    if(!schedules.length){
+      document.getElementById('schedWrap').innerHTML=`<div class="panel fu"><div style="padding:50px;text-align:center"><div style="font-size:36px;margin-bottom:12px">📅</div><div style="font-weight:600;color:var(--t0);margin-bottom:6px">No schedule assigned yet</div><p style="color:var(--t2);font-size:13px">Contact your administrator to set up your timetable.</p></div></div>`;
+      return;
+    }
+
+    // Group by period and day
+    const periods=[...new Set(schedules.map(s=>s.period_number))].sort((a,b)=>a-b);
+    const byPeriodDay={};
+    schedules.forEach(s=>{
+      const k=`${s.period_number}_${s.day_of_week}`;
+      if(!byPeriodDay[k]) byPeriodDay[k]=[];
+      byPeriodDay[k].push(s);
+    });
+
+    let html=`<div class="sched-grid">
+      <div class="sched-hd">Period</div>
+      ${DAYS.map(d=>`<div class="sched-hd">${d}</div>`).join('')}`;
+    
+    periods.forEach(p=>{
+      const sample=schedules.find(s=>s.period_number===p);
+      html+=`<div class="sched-period">P${p}<br><span style="font-size:9px;color:var(--t3)">${sample?.start_time||''}</span></div>`;
+      DAYS.forEach(day=>{
+        const k=`${p}_${day}`;
+        const items=byPeriodDay[k]||[];
+        html+=`<div class="sched-cell">${items.map(s=>`<div class="sched-item"><div style="font-weight:600;font-size:12px;color:var(--violetb)">${s.subject_name||'—'}</div><div style="font-size:10.5px;color:var(--t2)">${s.class_name||'—'}</div></div>`).join('')}</div>`;
+      });
+    });
+    html+='</div>';
+
+    document.getElementById('schedDesc').textContent=`${me.first_name} ${me.last_name} · ${schedules.length} scheduled periods`;
+    document.getElementById('schedWrap').innerHTML=`<div class="panel fu"><div class="panel-head"><div class="panel-title">Weekly Timetable</div></div><div style="padding:16px;overflow-x:auto">${html}</div></div>`;
+  }catch(e){
+    document.getElementById('schedWrap').innerHTML=`<div class="panel fu"><div style="padding:30px;text-align:center;color:var(--redb)">Failed to load schedule: ${e.message}</div></div>`;
+  }
+}
+load();
+</script>
+</body>
+</html>

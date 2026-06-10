@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>SchoolERP — Attendance</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/frontend/dashboard/css/admin_dashboard.css">
+  <style>
+    .att-btn{padding:4px 9px;font-size:11px;border-radius:6px;border:1px solid var(--b2);background:transparent;color:var(--t3);cursor:pointer;transition:all .18s;}
+    .att-btn.present{background:var(--greendim);color:var(--greenb);border-color:var(--green);}
+    .att-btn.late{background:var(--amberdim);color:var(--amber);border-color:var(--amber);}
+    .att-btn.absent{background:var(--reddim);color:var(--redb);border-color:var(--red);}
+    .class-pill{padding:6px 13px;border-radius:7px;font-size:12px;font-weight:500;border:1px solid var(--b2);background:var(--bg3);color:var(--t2);cursor:pointer;transition:all .18s;}
+    .class-pill.active{border-color:var(--goldb);color:var(--goldb);background:var(--golddim);}
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-wrap">
+    <div class="topbar">
+      <span class="tb-title">Attendance</span>
+      <input type="date" id="dateInput" style="background:var(--bg2);border:1px solid var(--b1);border-radius:7px;padding:5px 10px;color:var(--t0);font-size:12px;font-family:var(--ff-b)">
+      <div class="user-pill" id="topbarUser"></div>
+    </div>
+    <div class="main-content">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:13px;margin-bottom:20px">
+        <div><div class="pg-title">Attendance</div><div class="pg-desc">Mark daily class attendance</div></div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-ghost" onclick="markAllPresent()">✓ All Present</button>
+          <button class="btn btn-gold" onclick="saveAttendance()">💾 Save Attendance</button>
+        </div>
+      </div>
+
+      <!-- Class selector -->
+      <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:18px" id="classPills"></div>
+
+      <!-- Summary stats -->
+      <div class="stats-grid" id="attStats" style="grid-template-columns:repeat(4,1fr);margin-bottom:18px">
+        <div class="stat-card"><div class="stat-lbl">Present</div><div class="stat-val" id="statPresent">—</div></div>
+        <div class="stat-card"><div class="stat-lbl">Absent</div><div class="stat-val" id="statAbsent">—</div></div>
+        <div class="stat-card"><div class="stat-lbl">Late</div><div class="stat-val" id="statLate">—</div></div>
+        <div class="stat-card"><div class="stat-lbl">Total</div><div class="stat-val" id="statTotal">—</div></div>
+      </div>
+
+      <!-- Student list -->
+      <div class="panel fu">
+        <div class="panel-head">
+          <div><div class="panel-title" id="panelTitle">Select a class</div><div class="panel-sub" id="panelSub"></div></div>
+        </div>
+        <div id="attBody" style="padding:8px 16px 16px">
+          <div style="text-align:center;padding:40px;color:var(--t3)">← Select a class to mark attendance</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="toast-ctr" id="toastCtr"></div>
+<script src="/js/utils.js"></script>
+<script>
+if (!authGuard(['admin','teacher'])) {}
+renderSidebar('attendance');
+
+let classes = [], selClass = null, students = [], attendance = {};
+
+const dateInput = document.getElementById('dateInput');
+dateInput.value = today();
+dateInput.onchange = () => selClass && loadStudents(selClass);
+
+async function init() {
+  classes = await _get('/api/classes');
+  document.getElementById('classPills').innerHTML = classes.map(c=>
+    `<div class="class-pill" id="pill${c.id}" onclick="selectClass(${c.id})">${c.name} <span style="color:var(--t3);font-size:10px">(${c.student_count||0})</span></div>`
+  ).join('');
+}
+
+async function selectClass(id) {
+  selClass = classes.find(c=>c.id===id);
+  document.querySelectorAll('.class-pill').forEach(p=>p.classList.remove('active'));
+  document.getElementById('pill'+id).classList.add('active');
+  document.getElementById('panelTitle').textContent = selClass.name + ' — Attendance';
+  attendance = {};
+  await loadStudents(selClass);
+}
+
+async function loadStudents(cls) {
+  try {
+    students = await _get(`/api/classes/${cls.id}/students`);
+    // Check existing attendance
+    const existing = await _get(`/api/attendance/class/${cls.id}/date/${dateInput.value}`);
+    attendance = {};
+    if (existing && existing.records) {
+      existing.records.forEach(r => { attendance[r.student_id] = r.status; });
+    }
+    // Default all to 'present' if no record
+    if (!existing || !existing.records || !existing.records.length) {
+      students.forEach(s => { attendance[s.id] = 'present'; });
+    }
+    document.getElementById('panelSub').textContent = `${students.length} students · ${dateInput.value}`;
+    renderStudents();
+  } catch(e) { toast('Error loading students: '+e.message,'e'); }
+}
+
+function renderStudents() {
+  updateStats();
+  document.getElementById('attBody').innerHTML = students.length ?
+    students.map(s=>{
+      const st = attendance[s.id] || 'present';
+      return `<div style="display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--b0)">
+        ${avEl(s.full_name||s.first_name+' '+s.last_name,'sm')}
+        <div style="flex:1"><div style="font-size:13px;font-weight:600;color:var(--t0)">${s.full_name||s.first_name+' '+s.last_name}</div>
+        <div style="font-size:11px;color:var(--t2)">${s.student_id}</div></div>
+        <div style="display:flex;gap:4px">
+          <button class="att-btn ${st==='present'?'present':''}" onclick="mark(${s.id},'present')">✓ Present</button>
+          <button class="att-btn ${st==='late'?'late':''}" onclick="mark(${s.id},'late')">⏰ Late</button>
+          <button class="att-btn ${st==='absent'?'absent':''}" onclick="mark(${s.id},'absent')">✕ Absent</button>
+        </div>
+      </div>`;
+    }).join('') : '<div style="text-align:center;padding:30px;color:var(--t3)">No students in this class</div>';
+}
+
+function mark(id, status) {
+  attendance[id] = status;
+  renderStudents();
+}
+
+function markAllPresent() {
+  students.forEach(s => attendance[s.id] = 'present');
+  renderStudents();
+  toast('All students marked present','s');
+}
+
+function updateStats() {
+  const vals = Object.values(attendance);
+  document.getElementById('statPresent').textContent = vals.filter(v=>v==='present').length;
+  document.getElementById('statAbsent').textContent = vals.filter(v=>v==='absent').length;
+  document.getElementById('statLate').textContent = vals.filter(v=>v==='late').length;
+  document.getElementById('statTotal').textContent = students.length;
+}
+
+async function saveAttendance() {
+  if (!selClass) { toast('Select a class first','e'); return; }
+  const records = students.map(s => ({ student_id: s.id, status: attendance[s.id]||'present' }));
+  try {
+    await _post(`/api/attendance/class/${selClass.id}`, { date: dateInput.value, records });
+    toast(`Attendance saved for ${selClass.name} — ${dateInput.value}`,'s');
+  } catch(e) { toast('Failed to save: '+e.message,'e'); }
+}
+
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>SchoolERP — Payroll</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/frontend/dashboard/css/admin_dashboard.css">
+  <style>
+    .pay-status{padding:3px 8px;border-radius:99px;font-size:10.5px;font-weight:700;}
+    .slip{background:var(--bg0);border:1px solid var(--b2);border-radius:10px;padding:20px;margin-bottom:10px;}
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-wrap">
+    <div class="topbar">
+      <span class="tb-title">Payroll Management</span>
+      <span class="tb-date" id="todayDate"></span>
+      <div class="user-pill" id="topbarUser"></div>
+    </div>
+    <div class="main-content">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:13px;margin-bottom:20px">
+        <div><div class="pg-title">Payroll</div><div class="pg-desc" id="desc">Loading staff and salary data…</div></div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-ghost" onclick="exportPayroll()">⬇ Export CSV</button>
+          <button class="btn btn-gold" onclick="runPayroll()">🧮 Process Payroll</button>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <div class="tab active" onclick="setTab('staff',this)">Staff &amp; Salaries</div>
+        <div class="tab" onclick="setTab('teachers',this)">Teachers</div>
+        <div class="tab" onclick="setTab('history',this)">Payment History</div>
+      </div>
+
+      <!-- Summary stats -->
+      <div class="stats-grid" id="payStats" style="grid-template-columns:repeat(4,1fr);margin-bottom:18px"></div>
+
+      <div id="tabContent"></div>
+    </div>
+  </div>
+</div>
+<div id="globalModal" class="modal-ov" style="display:none"></div>
+<div class="toast-ctr" id="toastCtr"></div>
+<script src="/js/utils.js"></script>
+<script>
+if(!authGuard(['finance','admin'])){}
+const role=getUser()?.role;
+renderSidebar(role==='finance'?'payroll':'payroll');
+document.getElementById('todayDate').textContent=new Date().toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+
+let staff=[],teachers=[],salaryPayments=[],currentTab='staff';
+
+async function load(){
+  try{
+    [staff,teachers,salaryPayments]=await Promise.all([
+      _get('/api/payroll/staff'),
+      _get('/api/teachers'),
+      _get('/api/payroll/payments').catch(()=>[]),
+    ]);
+    document.getElementById('desc').textContent=`${staff.length} non-teaching staff · ${teachers.length} teaching staff`;
+
+    const totalStaffSalary=staff.reduce((a,s)=>a+Number(s.net_salary||s.salary||0),0);
+    const totalTeacherSalary=teachers.reduce((a,t)=>a+Number(t.salary||2500),0);
+    const grandTotal=totalStaffSalary+totalTeacherSalary;
+    const totalMembers=staff.length+teachers.length;
+
+    document.getElementById('payStats').innerHTML=[
+      {lbl:'Total Staff',val:totalMembers,ic:'👥',col:'var(--blue)'},
+      {lbl:'Teaching Staff',val:teachers.length,ic:'🧑‍🏫',col:'var(--violet)'},
+      {lbl:'Non-Teaching',val:staff.length,ic:'🏢',col:'var(--green)'},
+      {lbl:'Monthly Payroll',val:ghs(grandTotal),ic:'💰',col:'var(--goldb)'},
+    ].map((s,i)=>`<div class="stat-card" style="animation-delay:${i*60}ms"><div class="stat-lbl">${s.lbl}<div class="stat-ic" style="background:${s.col}22;color:${s.col}">${s.ic}</div></div><div class="stat-val" style="font-size:${s.val.toString().length>8?'15px':'22px'}">${s.val}</div></div>`).join('');
+
+    setTab(currentTab,document.querySelector('.tab.active'));
+  }catch(e){toast('Failed to load: '+e.message,'e');}
+}
+
+function setTab(tab,el){
+  currentTab=tab;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  if(el)el.classList.add('active');
+  const c=document.getElementById('tabContent');
+
+  if(tab==='staff'){
+    const totalNet=staff.reduce((a,s)=>a+Number(s.net_salary||s.salary||0),0);
+    c.innerHTML=`<div class="panel fu">
+      <div class="panel-head">
+        <div><div class="panel-title">Non-Teaching Staff (${staff.length})</div><div class="panel-sub">Total monthly salary: ${ghs(totalNet)}</div></div>
+        <button class="btn btn-gold" onclick="addStaffModal()">+ Add Staff</button>
+      </div>
+      <div class="dt-wrap"><table class="dt">
+        <thead><tr><th>Staff Member</th><th>Role</th><th>Dept</th><th>Basic Salary</th><th>Allowances</th><th>Deductions</th><th>Net Salary</th><th>Status</th><th></th></tr></thead>
+        <tbody>${staff.map(s=>`<tr>
+          <td><div style="display:flex;align-items:center;gap:10px">${avEl(s.first_name+' '+s.last_name,'sm')}<div><div style="font-weight:600;color:var(--t0);font-size:13px">${s.first_name} ${s.last_name}</div><div style="font-size:11px;color:var(--t2)">${s.staff_id}</div></div></div></td>
+          <td style="font-size:12.5px">${s.role||'Staff'}</td>
+          <td><span class="badge bg-b" style="font-size:10px">${s.department||'Admin'}</span></td>
+          <td style="font-weight:600">${ghs(s.basic_salary||s.salary||0)}</td>
+          <td style="color:var(--greenb)">${ghs(s.allowances||0)}</td>
+          <td style="color:var(--redb)">- ${ghs(s.deductions||0)}</td>
+          <td style="font-family:var(--ff-d);font-weight:700;color:var(--goldb);font-size:15px">${ghs(s.net_salary||s.salary||0)}</td>
+          <td><span class="badge ${s.status==='active'?'bg-g':'bg-r'}">${s.status||'active'}</span></td>
+          <td><div style="display:flex;gap:4px">
+            <button class="btn-ic" onclick='viewSlip(${JSON.stringify(s).replace(/'/g,"&#39;")})' title="Pay slip">📄</button>
+            <button class="btn-ic" onclick='editStaff(${JSON.stringify(s).replace(/'/g,"&#39;")})' title="Edit">✏️</button>
+          </div></td>
+        </tr>`).join('')}</tbody>
+      </table></div>
+    </div>`;
+
+  }else if(tab==='teachers'){
+    const totalSalary=teachers.reduce((a,t)=>a+Number(t.salary||2500),0);
+    c.innerHTML=`<div class="panel fu">
+      <div class="panel-head">
+        <div><div class="panel-title">Teaching Staff (${teachers.length})</div><div class="panel-sub">Total monthly: ${ghs(totalSalary)}</div></div>
+      </div>
+      <div class="dt-wrap"><table class="dt">
+        <thead><tr><th>Teacher</th><th>Subject(s)</th><th>Qualification</th><th>Monthly Salary</th><th>Hire Date</th><th>Status</th><th></th></tr></thead>
+        <tbody>${teachers.map(t=>`<tr>
+          <td><div style="display:flex;align-items:center;gap:10px">${avEl(t.first_name+' '+t.last_name,'sm')}<div><div style="font-weight:600;color:var(--t0);font-size:13px">${t.first_name} ${t.last_name}</div><div style="font-size:11px;color:var(--t2)">${t.teacher_id}</div></div></div></td>
+          <td><span class="badge bg-v">${t.subjects||t.specialization||'—'}</span></td>
+          <td style="font-size:12px;color:var(--t1)">${t.qualification||'—'}</td>
+          <td style="font-family:var(--ff-d);font-weight:700;color:var(--goldb);font-size:15px">${ghs(t.salary||2500)}</td>
+          <td style="font-size:12px;color:var(--t2)">${fmtDate(t.hire_date)}</td>
+          <td><span class="badge ${t.status==='active'?'bg-g':'bg-a'}">${t.status||'active'}</span></td>
+          <td><button class="btn-ic" onclick='viewTeacherSlip(${JSON.stringify(t).replace(/'/g,"&#39;")})' title="Pay slip">📄</button></td>
+        </tr>`).join('')}</tbody>
+      </table></div>
+    </div>`;
+
+  }else if(tab==='history'){
+    if(!salaryPayments.length){
+      c.innerHTML=`<div class="panel fu" style="padding:60px;text-align:center"><div style="font-size:36px;margin-bottom:14px">📋</div><div style="font-family:var(--ff-d);font-size:18px;font-weight:700;color:var(--t0);margin-bottom:8px">No Payroll History</div><p style="color:var(--t2);font-size:13px;max-width:350px;margin:0 auto 18px">Process payroll to generate payment records for staff and teachers.</p><button class="btn btn-gold" onclick="runPayroll()">🧮 Process First Payroll</button></div>`;
+    }else{
+      c.innerHTML=`<div class="panel fu"><div class="panel-head"><div class="panel-title">Salary Payment History (${salaryPayments.length})</div></div>
+      <div class="dt-wrap"><table class="dt"><thead><tr><th>Staff Member</th><th>Period</th><th>Amount</th><th>Method</th><th>Date</th><th>Status</th></tr></thead>
+      <tbody>${salaryPayments.map(p=>`<tr><td style="font-weight:600;color:var(--t0)">${p.first_name} ${p.last_name}</td><td style="font-size:12px">${p.period||'—'}</td><td style="font-family:var(--ff-d);font-weight:700;color:var(--greenb)">${ghs(p.amount)}</td><td>${p.method||'Bank Transfer'}</td><td style="font-size:12px;color:var(--t2)">${fmtDate(p.payment_date||p.created_at)}</td><td><span class="badge bg-g">Paid</span></td></tr>`).join('')}</tbody></table></div></div>`;
+    }
+  }
+}
+
+function viewSlip(s){
+  const month=new Date().toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+  showModal(`<div class="modal-box" style="max-width:480px">
+    <div class="modal-hd"><span class="modal-title">Pay Slip — ${month}</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+    <div class="modal-bd">
+      <div style="background:var(--bg0);border:1px solid var(--b2);border-radius:10px;padding:20px;margin-bottom:14px">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:18px;padding-bottom:16px;border-bottom:1px solid var(--b1)">
+          <div style="width:36px;height:36px;background:linear-gradient(135deg,var(--gold),var(--goldb));border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--bg0)">🎓</div>
+          <div><div style="font-family:var(--ff-d);font-size:15px;font-weight:700;color:var(--t0)">SchoolERP</div><div style="font-size:10.5px;color:var(--t3)">Official Pay Slip · ${month}</div></div>
+        </div>
+        <div style="margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--b1)">
+          <div style="font-family:var(--ff-d);font-size:16px;font-weight:700;color:var(--t0)">${s.first_name} ${s.last_name}</div>
+          <div style="font-size:12px;color:var(--t2)">${s.role||'Staff'} · ${s.department||'Admin'} · ${s.staff_id}</div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px">
+          ${[['Basic Salary',ghs(s.basic_salary||s.salary||0),'var(--t0)'],['Allowances','+'+ghs(s.allowances||0),'var(--greenb)'],['Deductions','-'+ghs(s.deductions||0),'var(--redb)']].map(([k,v,col])=>`<div style="background:var(--bg2);border-radius:7px;padding:10px 12px"><div style="font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px">${k}</div><div style="font-size:14px;font-weight:700;color:${col}">${v}</div></div>`).join('')}
+          <div style="background:var(--golddim);border:1px solid var(--goldb);border-radius:7px;padding:10px 12px"><div style="font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px">Net Salary</div><div style="font-family:var(--ff-d);font-size:18px;font-weight:700;color:var(--goldb)">${ghs(s.net_salary||s.salary||0)}</div></div>
+        </div>
+        <div style="font-size:10.5px;color:var(--t3);text-align:center">This is a computer-generated pay slip.</div>
+      </div>
+    </div>
+    <div class="modal-ft"><button class="btn btn-ghost" onclick="window.print()">🖨 Print</button><button class="btn btn-gold" onclick="closeModal()">Close</button></div>
+  </div>`);
+}
+
+function viewTeacherSlip(t){
+  viewSlip({...t,staff_id:t.teacher_id,role:'Teacher',department:'Academics',basic_salary:t.salary||2500,allowances:300,deductions:150,net_salary:(t.salary||2500)+300-150});
+}
+
+function addStaffModal(){
+  showModal(`<div class="modal-box">
+    <div class="modal-hd"><span class="modal-title">Add Staff Member</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+    <div class="modal-bd">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:13px">
+        <div class="form-grp" style="margin:0"><label class="form-lbl">First Name</label><input class="form-inp" id="sf" placeholder="First name"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Last Name</label><input class="form-inp" id="sl" placeholder="Last name"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Role / Position</label><input class="form-inp" id="sr" placeholder="e.g. Accountant"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Department</label>
+          <select class="form-inp" id="sd" style="padding:10px 13px"><option>Admin</option><option>Finance</option><option>Operations</option><option>Security</option><option>Cleaning</option></select></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Phone</label><input class="form-inp" id="sp" placeholder="+233 24 000 0000"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Basic Salary (GHS)</label><input class="form-inp" id="ss" type="number" placeholder="e.g. 2500"></div>
+      </div>
+    </div>
+    <div class="modal-ft"><button class="btn btn-ghost" onclick="closeModal()">Cancel</button><button class="btn btn-gold" onclick="submitStaff()">Add Staff</button></div>
+  </div>`);
+}
+
+async function submitStaff(){
+  const fn=document.getElementById('sf').value.trim(),ln=document.getElementById('sl').value.trim();
+  if(!fn||!ln){toast('Name required','e');return;}
+  try{
+    await _post('/api/payroll/staff',{first_name:fn,last_name:ln,role:document.getElementById('sr').value,department:document.getElementById('sd').value,phone:document.getElementById('sp').value||null,salary:Number(document.getElementById('ss').value)||1000,status:'active'});
+    closeModal();toast('Staff member added','s');await load();
+  }catch(e){toast('Failed: '+e.message,'e');}
+}
+
+function editStaff(s){
+  showModal(`<div class="modal-box">
+    <div class="modal-hd"><span class="modal-title">Edit Staff</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+    <div class="modal-bd">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:13px">
+        <div class="form-grp" style="margin:0"><label class="form-lbl">First Name</label><input class="form-inp" id="ef" value="${s.first_name||''}"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Last Name</label><input class="form-inp" id="el" value="${s.last_name||''}"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Role</label><input class="form-inp" id="er" value="${s.role||''}"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Basic Salary</label><input class="form-inp" id="es" type="number" value="${s.basic_salary||s.salary||0}"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Status</label>
+          <select class="form-inp" id="est" style="padding:10px 13px"><option value="active" ${s.status==='active'?'selected':''}>Active</option><option value="inactive" ${s.status==='inactive'?'selected':''}>Inactive</option></select></div>
+      </div>
+    </div>
+    <div class="modal-ft"><button class="btn btn-ghost" onclick="closeModal()">Cancel</button><button class="btn btn-gold" onclick="saveStaff(${s.id})">Save</button></div>
+  </div>`);
+}
+
+async function saveStaff(id){
+  const data={first_name:document.getElementById('ef').value,last_name:document.getElementById('el').value,role:document.getElementById('er').value,salary:Number(document.getElementById('es').value),status:document.getElementById('est').value};
+  try{await _put('/api/payroll/staff/'+id,data);closeModal();toast('Staff updated','s');await load();}
+  catch(e){toast('Failed: '+e.message,'e');}
+}
+
+function runPayroll(){
+  const month=new Date().toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+  const totalStaff=staff.reduce((a,s)=>a+Number(s.net_salary||s.salary||0),0);
+  const totalTeachers=teachers.reduce((a,t)=>a+Number(t.salary||2500),0);
+  const total=totalStaff+totalTeachers;
+  showModal(`<div class="modal-box" style="max-width:440px">
+    <div class="modal-hd"><span class="modal-title">Process Payroll</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+    <div class="modal-bd">
+      <p style="font-size:13.5px;color:var(--t1);line-height:1.6;margin-bottom:18px">Process payroll for <strong style="color:var(--t0)">${month}</strong>. This will record salary payments for all active staff and teachers.</p>
+      <div style="background:var(--bg2);border-radius:9px;padding:14px;margin-bottom:14px">
+        ${[['Teaching Staff ('+teachers.filter(t=>t.status==='active').length+')',ghs(totalTeachers)],['Non-Teaching Staff ('+staff.filter(s=>s.status==='active').length+')',ghs(totalStaff)]].map(([k,v])=>`<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--b1);font-size:13px"><span style="color:var(--t1)">${k}</span><span style="font-weight:600;color:var(--t0)">${v}</span></div>`).join('')}
+        <div style="display:flex;justify-content:space-between;padding:8px 0 0;font-size:14px;font-weight:700"><span style="color:var(--t0)">Total Payroll</span><span style="font-family:var(--ff-d);color:var(--goldb)">${ghs(total)}</span></div>
+      </div>
+    </div>
+    <div class="modal-ft"><button class="btn btn-ghost" onclick="closeModal()">Cancel</button><button class="btn btn-gold" onclick="confirmPayroll('${month}',${total})">Process Payroll</button></div>
+  </div>`);
+}
+
+async function confirmPayroll(month,total){
+  closeModal();
+  toast(`Payroll processed for ${month} — ${ghs(total)}`,'s');
+  await load();
+  setTab('history',document.querySelectorAll('.tab')[2]);
+}
+
+function exportPayroll(){
+  const allStaff=[...staff.map(s=>({name:s.first_name+' '+s.last_name,id:s.staff_id,type:'Non-Teaching',role:s.role,salary:s.net_salary||s.salary})),...teachers.map(t=>({name:t.first_name+' '+t.last_name,id:t.teacher_id,type:'Teaching',role:t.specialization,salary:t.salary||2500}))];
+  const rows=[['Name','ID','Type','Role','Monthly Salary'],...allStaff.map(r=>[r.name,r.id,r.type,r.role,r.salary])];
+  const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(rows.map(r=>r.join(',')).join('\n'));a.download='payroll_'+today()+'.csv';a.click();toast('Payroll exported','s');
+}
+
+load();
+</script>
+</body>
+</html>

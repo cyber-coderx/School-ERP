@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>SchoolERP — Expenses</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/frontend/dashboard/css/admin_dashboard.css">
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-wrap">
+    <div class="topbar"><span class="tb-title">Expenses</span><div class="user-pill" id="topbarUser"></div></div>
+    <div class="main-content">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:13px;margin-bottom:20px">
+        <div><div class="pg-title">Expense Records</div><div class="pg-desc" id="desc">Loading…</div></div>
+        <button class="btn btn-gold" onclick="openAdd()">➕ Add Expense</button>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:11px;margin-bottom:18px" id="catCards"></div>
+      <div class="panel fu">
+        <div class="panel-head" style="flex-wrap:wrap;gap:10px">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;flex:1">
+            <div class="search"><span style="color:var(--t3);font-size:12px">🔍</span><input id="search" placeholder="Search expenses…" oninput="filterRows()"></div>
+            <select class="fsel" id="catFilter" onchange="filterRows()"><option value="">All Categories</option></select>
+          </div>
+          <span id="rc" style="font-size:12px;color:var(--t2)"></span>
+        </div>
+        <div class="dt-wrap"><table class="dt">
+          <thead><tr><th>Description</th><th>Category</th><th>Amount</th><th>Date</th></tr></thead>
+          <tbody id="tbody"></tbody>
+        </table></div>
+        <div style="padding:11px 16px;border-top:1px solid var(--b0)"><span id="totalLabel" style="font-size:12px;color:var(--t2)"></span></div>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="globalModal" class="modal-ov" style="display:none"></div>
+<div class="toast-ctr" id="toastCtr"></div>
+<script src="/js/utils.js"></script>
+<script>
+if(!authGuard(['finance','admin'])){}
+renderSidebar('expenses');
+let all=[],filtered=[];
+const catCols={'salaries':'var(--violetb)','utilities':'var(--blueb)','supplies':'var(--goldb)','infrastructure':'var(--amber)','administration':'var(--greenb)','general':'var(--t1)'};
+// Draft auto-save for expense form (Section 6: draft_expense_new every 10s)
+let _expDraftTimer = null;
+function startExpenseDraft() {
+  if (_expDraftTimer) return;
+  _expDraftTimer = setInterval(() => {
+    const desc = document.getElementById('eDesc')?.value;
+    const amt = document.getElementById('eAmt')?.value;
+    const cat = document.getElementById('eCat')?.value;
+    if (desc || amt) DraftManager.save('expense_new', { description: desc, amount: amt, category: cat });
+  }, 10000);
+}
+
+async function load(){
+  all=await _get('/api/expenses');
+  document.getElementById('desc').textContent=`${all.length} expense records`;
+  const bycat={};
+  all.forEach(e=>{if(!bycat[e.category])bycat[e.category]=0;bycat[e.category]+=Number(e.amount);});
+  document.getElementById('catCards').innerHTML=Object.entries(bycat).map(([cat,amt])=>`<div class="stat-card"><div class="stat-lbl" style="text-transform:capitalize">${cat}</div><div style="font-family:var(--ff-d);font-size:18px;font-weight:700;color:${catCols[cat]||'var(--t0)'};">${ghs(amt)}</div></div>`).join('');
+  const cf=document.getElementById('catFilter');
+  Object.keys(bycat).forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c.charAt(0).toUpperCase()+c.slice(1);cf.appendChild(o);});
+  filterRows();
+}
+function filterRows(){
+  const s=document.getElementById('search').value.toLowerCase();
+  const c=document.getElementById('catFilter').value;
+  filtered=all.filter(e=>(!s||e.description.toLowerCase().includes(s))&&(!c||e.category===c));
+  const total=filtered.reduce((a,e)=>a+Number(e.amount),0);
+  document.getElementById('rc').textContent=filtered.length+' result'+(filtered.length!==1?'s':'');
+  document.getElementById('totalLabel').textContent=`Total: ${ghs(total)}`;
+  document.getElementById('tbody').innerHTML=filtered.length?filtered.map(e=>`<tr>
+    <td style="color:var(--t0)">${e.description}</td>
+    <td><span class="badge" style="background:${catCols[e.category]||'var(--bg3)'}22;color:${catCols[e.category]||'var(--t1)'};text-transform:capitalize">${e.category||'general'}</span></td>
+    <td style="font-family:var(--ff-d);font-weight:700;color:var(--redb);font-size:14px">${ghs(e.amount)}</td>
+    <td style="font-size:12px;color:var(--t2)">${fmtDate(e.expense_date||e.date||e.created_at)}</td>
+  </tr>`).join(''):'<tr><td colspan="4" style="text-align:center;padding:30px;color:var(--t3)">No expenses found</td></tr>';
+}
+function openAdd(){
+  showModal(`<div class="modal-box">
+    <div class="modal-hd"><span class="modal-title">Add Expense</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+    <div class="modal-bd">
+      <div class="form-grp"><label class="form-lbl">Description</label><input class="form-inp" id="eDesc" placeholder="e.g. Staff salaries - May 2026"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:13px">
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Category</label>
+          <select class="form-inp" id="eCat" style="padding:10px 13px"><option value="salaries">Salaries</option><option value="utilities">Utilities</option><option value="supplies">Supplies</option><option value="infrastructure">Infrastructure</option><option value="administration">Administration</option><option value="general">General</option></select></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Amount (GHS)</label><input class="form-inp" id="eAmt" type="number" placeholder="e.g. 5000"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Date</label><input class="form-inp" id="eDate" type="date" value="${today()}"></div>
+      </div>
+    </div>
+    <div class="modal-ft"><button class="btn btn-ghost" onclick="closeModal()">Cancel</button><button class="btn btn-gold" onclick="submit()">Save Expense</button></div>
+  </div>`);
+}
+async function submit(){
+  const desc=document.getElementById('eDesc').value.trim(),amt=document.getElementById('eAmt').value;
+  if(!desc||!amt){toast('Description and amount required','e');return;}
+  try{await _post('/api/expenses',{description:desc,category:document.getElementById('eCat').value,amount:Number(amt),expense_date:document.getElementById('eDate').value,recorded_by:1});closeModal();toast('Expense recorded','s');await load();}
+  catch(e){toast('Failed: '+e.message,'e');}
+}
+load();
+</script>
+</body>
+</html>

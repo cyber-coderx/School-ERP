@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>SchoolERP — Staff Management</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/frontend/dashboard/css/admin_dashboard.css">
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-wrap">
+    <div class="topbar"><span class="tb-title">Staff Management</span><div class="user-pill" id="topbarUser"></div></div>
+    <div class="main-content">
+      <!-- Header -->
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:13px;margin-bottom:22px">
+        <div><div class="pg-title">Staff Management</div><div class="pg-desc">HR records for all school staff — teachers, admin, support, and more</div></div>
+        <button class="btn btn-gold" onclick="openCreate()">+ Add Staff</button>
+      </div>
+
+      <!-- Stats -->
+      <div class="stats-grid" id="staffStats" style="margin-bottom:16px"></div>
+
+      <!-- Tabs: Staff List | Attendance | Leave | Appraisals | Disciplinary -->
+      <div style="display:flex;gap:4px;margin-bottom:14px;flex-wrap:wrap" id="tabBar">
+        <div class="tab active" onclick="setTab('staff',this)">👥 Staff List</div>
+        <div class="tab" onclick="setTab('attendance',this)">📅 Attendance</div>
+        <div class="tab" onclick="setTab('leave',this)">🏖 Leave</div>
+        <div class="tab" onclick="setTab('appraisals',this)">📊 Appraisals</div>
+        <div class="tab" onclick="setTab('disciplinary',this)">⚠️ Disciplinary</div>
+      </div>
+
+      <div id="tabContent"></div>
+    </div>
+  </div>
+</div>
+<div id="globalModal" class="modal-ov" style="display:none"></div>
+<div class="toast-ctr" id="toastCtr"></div>
+<script src="/js/utils.js"></script>
+<script>
+if(!authGuard(['admin','finance'])){ }
+const canSeeSalary = ['admin','finance'].includes(getUser()?.role);
+if (!canSeeSalary) { document.getElementById('salaryHeader') && (document.getElementById('salaryHeader').textContent = ''); }
+renderSidebar('staff');
+
+let allStaff=[], categories=[], currentTab='staff';
+
+async function init(){
+  [allStaff, categories] = await Promise.all([
+    _get('/api/payroll/staff').catch(()=>[]),
+    _get('/api/staff/categories').catch(()=>[])
+  ]);
+  const active = allStaff.filter(s=>s.is_active!==false).length;
+  document.getElementById('staffStats').innerHTML = [
+    {lbl:'Total Staff', val:allStaff.length, col:'var(--blue)'},
+    {lbl:'Active', val:active, col:'var(--greenb)'},
+    {lbl:'Categories', val:categories.length, col:'var(--violet)'},
+    {lbl:'On Contract', val:allStaff.filter(s=>s.contract_type==='Contract').length, col:'var(--amber)'},
+  ].map((s,i)=>`<div class="stat-card" style="animation-delay:${i*40}ms"><div class="stat-lbl">${s.lbl}</div><div class="stat-val" style="color:${s.col}">${s.val}</div></div>`).join('');
+  setTab('staff', document.querySelector('.tab.active'));
+}
+
+function setTab(tab, el){
+  currentTab=tab;
+  document.querySelectorAll('#tabBar .tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  const c = document.getElementById('tabContent');
+  if(tab==='staff') renderStaffList(c);
+  else if(tab==='attendance') renderAttendance(c);
+  else if(tab==='leave') renderLeave(c);
+  else if(tab==='appraisals') renderAppraisals(c);
+  else if(tab==='disciplinary') renderDisciplinary(c);
+}
+
+function renderStaffList(c){
+  if(!allStaff.length){
+    c.innerHTML=`<div class="panel fu"><div style="text-align:center;padding:40px;color:var(--t3)">
+      <div style="font-size:36px;margin-bottom:12px">👥</div>
+      <div style="font-weight:600;margin-bottom:6px">No staff records yet</div>
+      <p style="color:var(--t2);font-size:13px">Click "+ Add Staff" to create the first staff profile.</p>
+    </div></div>`;return;
+  }
+  c.innerHTML=`<div class="panel fu">
+    <div class="panel-head"><div class="panel-title">All Staff (${allStaff.length})</div>
+    <div style="display:flex;gap:8px">
+      <input class="fsel" id="staffSearch" placeholder="Search name or ID…" oninput="filterStaff()" style="padding:7px 11px">
+      <select class="fsel" id="catFilter" onchange="filterStaff()" style="padding:7px 11px">
+        <option value="">All Categories</option>
+        ${categories.map(cat=>`<option value="${cat.name}">${cat.name}</option>`).join('')}
+      </select>
+    </div></div>
+    <div class="dt-wrap"><table class="dt">
+      <thead><tr><th>Staff</th><th>Category</th><th>Job Title</th><th>Contract</th><th>Phone</th><th id="salaryHeader">Salary</th><th></th></tr></thead>
+      <tbody id="staffTableBody">${renderStaffRows(allStaff)}</tbody>
+    </table></div>
+  </div>`;
+}
+
+function renderStaffRows(data){
+  return data.map(s=>`<tr>
+    <td><div style="display:flex;align-items:center;gap:10px">
+      <div style="width:36px;height:36px;border-radius:50%;background:var(--violetdim);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:var(--violetb);flex-shrink:0">${(s.full_name||'?').charAt(0)}</div>
+      <div><div style="font-weight:600;font-size:13px;color:var(--t0)">${s.full_name||'—'}</div>
+        <div style="font-size:11px;color:var(--t2);font-family:monospace">${s.staff_id||''}</div></div>
+    </div></td>
+    <td><span class="badge" style="background:var(--bg3)">${s.category_name||s.category||'—'}</span></td>
+    <td style="font-size:12.5px">${s.job_title||'—'}</td>
+    <td><span class="badge ${s.contract_type==='Permanent'?'bg-g':s.contract_type==='Contract'?'bg-b':'bg-v'}">${s.contract_type||'—'}</span></td>
+    <td style="font-size:12px;font-family:monospace">${s.phone||'—'}</td>
+    <td style="font-size:12.5px;font-weight:600">${canSeeSalary ? 'GHS '+Number(s.basic_salary||s.salary||0).toLocaleString() : '—'}</td>
+    <td><div style="display:flex;gap:4px">
+      <button class="btn btn-ghost" style="font-size:11px" onclick="openProfile(${s.id})">Profile</button>
+      ${canSeeSalary ? `<button class="btn btn-ghost" style="font-size:11px" onclick="openSalaryModal(${s.id},'${(s.full_name||'').replace(/'/g,"\\'")}')">💰</button>` : ''}
+    </div></td>
+  </tr>`).join('') || '<tr><td colspan="7" style="text-align:center;padding:20px;color:var(--t3)">No staff found</td></tr>';
+}
+
+function filterStaff(){
+  const q=(document.getElementById('staffSearch')?.value||'').toLowerCase();
+  const cat=document.getElementById('catFilter')?.value||'';
+  const filtered=allStaff.filter(s=>
+    (!q||(s.full_name||'').toLowerCase().includes(q)||(s.staff_id||'').toLowerCase().includes(q))
+    &&(!cat||(s.category_name||s.category||'')==cat)
+  );
+  const tbody=document.getElementById('staffTableBody');
+  if(tbody) tbody.innerHTML=renderStaffRows(filtered);
+}
+
+async function renderAttendance(c){
+  const today=new Date().toISOString().slice(0,10);
+  c.innerHTML=`<div class="panel fu">
+    <div class="panel-head"><div class="panel-title">Staff Attendance</div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <input type="date" class="fsel" id="attDate" value="${today}" onchange="loadAttendance()" style="padding:7px 11px">
+        <button class="btn btn-gold" onclick="saveAttendance()">Save</button>
+      </div>
+    </div>
+    <div id="attBody" style="padding:12px">Loading…</div>
+  </div>`;
+  await loadAttendance();
+}
+
+async function loadAttendance(){
+  const date=document.getElementById('attDate')?.value||new Date().toISOString().slice(0,10);
+  const attBody=document.getElementById('attBody');
+  if(!attBody)return;
+  try{
+    const records=await _get('/api/staff-attendance/date/'+date).catch(()=>[]);
+    const recMap={};records.forEach(r=>{recMap[r.staff_id]=r;});
+    attBody.innerHTML=allStaff.length?`<table class="dt" style="width:100%"><thead><tr><th>Staff</th><th>Status</th><th>Clock In</th><th>Clock Out</th></tr></thead><tbody>
+      ${allStaff.map(s=>{const r=recMap[s.id]||{};return`<tr>
+        <td style="font-weight:600">${s.full_name||'—'}</td>
+        <td><select class="fsel" id="att_${s.id}" style="padding:5px 8px" onchange="">
+          ${['Present','Absent','Late','On Leave','Holiday'].map(st=>`<option value="${st}" ${(r.status||'Present')===st?'selected':''}>${st}</option>`).join('')}
+        </select></td>
+        <td><input type="time" class="fsel" id="ci_${s.id}" value="${r.clock_in||''}" style="padding:5px 8px"></td>
+        <td><input type="time" class="fsel" id="co_${s.id}" value="${r.clock_out||''}" style="padding:5px 8px"></td>
+      </tr>`}).join('')}
+    </tbody></table>`:'<div style="text-align:center;padding:20px;color:var(--t3)">No staff to mark attendance for</div>';
+  }catch(e){attBody.textContent='Failed to load';}
+}
+
+async function saveAttendance(){
+  const date=document.getElementById('attDate')?.value||new Date().toISOString().slice(0,10);
+  const records=allStaff.map(s=>({
+    staff_id:s.id,
+    status:document.getElementById('att_'+s.id)?.value||'Present',
+    clock_in:document.getElementById('ci_'+s.id)?.value||null,
+    clock_out:document.getElementById('co_'+s.id)?.value||null
+  }));
+  try{await _post('/api/staff-attendance',{records,date});toast('Attendance saved','s');}
+  catch(e){toast('Failed: '+e.message,'e');}
+}
+
+async function renderLeave(c){
+  try{
+    const requests=await _get('/api/leave').catch(()=>[]);
+    c.innerHTML=`<div class="panel fu">
+      <div class="panel-head"><div class="panel-title">Leave Requests (${requests.length})</div>
+        <button class="btn btn-gold" onclick="openLeaveRequest()">+ New Request</button>
+      </div>
+      <div class="dt-wrap"><table class="dt"><thead><tr><th>Staff</th><th>Type</th><th>Dates</th><th>Days</th><th>Status</th><th></th></tr></thead>
+      <tbody>${requests.length?requests.map(r=>`<tr>
+        <td style="font-weight:600">${r.full_name||'—'}</td>
+        <td><span class="badge bg-b">${r.leave_type}</span></td>
+        <td style="font-size:12px">${fmtDate(r.start_date)} → ${fmtDate(r.end_date)}</td>
+        <td style="text-align:center">${r.total_days}</td>
+        <td><span class="badge ${r.status==='Approved'?'bg-g':r.status==='Rejected'?'bg-r':'bg-v'}">${r.status}</span></td>
+        <td style="display:flex;gap:4px">
+          ${r.status==='Pending'?`<button class="btn btn-ghost" style="font-size:11px;color:var(--greenb)" onclick="approveLeave(${r.id})">✓ Approve</button>
+          <button class="btn btn-ghost" style="font-size:11px;color:var(--redb)" onclick="rejectLeave(${r.id})">✗ Reject</button>`:''}
+        </td>
+      </tr>`).join(''):'<tr><td colspan="6" style="text-align:center;padding:20px;color:var(--t3)">No leave requests</td></tr>'}</tbody>
+      </table></div>
+    </div>`;
+  }catch(e){c.innerHTML='<div style="padding:20px;color:var(--redb)">Failed: '+e.message+'</div>';}
+}
+
+async function renderAppraisals(c){
+  if(!allStaff.length){c.innerHTML='<div class="panel fu" style="padding:30px;text-align:center;color:var(--t3)">No staff to appraise</div>';return;}
+  const sel=document.createElement('div');
+  sel.innerHTML=`<div class="panel fu">
+    <div class="panel-head"><div class="panel-title">Performance Appraisals</div><button class="btn btn-gold" onclick="openAppraisal()">+ New Appraisal</button></div>
+    <div style="padding:14px 16px">
+      <div style="display:flex;gap:10px;margin-bottom:14px">
+        <select class="fsel" id="apprStaff" style="flex:1;padding:8px 11px" onchange="loadAppraisals()">
+          <option value="">Select staff member…</option>
+          ${allStaff.map(s=>`<option value="${s.id}">${s.full_name}</option>`).join('')}
+        </select>
+      </div>
+      <div id="apprList" style="color:var(--t3);font-size:13px;text-align:center;padding:20px">Select a staff member to view their appraisals</div>
+    </div>
+  </div>`;
+  c.replaceChildren(sel.firstChild);
+}
+
+async function loadAppraisals(){
+  const sid=document.getElementById('apprStaff')?.value;
+  const list=document.getElementById('apprList');
+  if(!sid||!list){return;}
+  try{
+    const appr=await _get('/api/appraisals/staff/'+sid);
+    list.innerHTML=appr.length?`<table class="dt" style="width:100%"><thead><tr><th>Period</th><th>Punctuality</th><th>Teamwork</th><th>Knowledge</th><th>Output</th><th>Overall</th><th>Rating</th></tr></thead><tbody>
+      ${appr.map(a=>`<tr>
+        <td style="font-weight:600">${a.appraisal_period}</td>
+        <td style="text-align:center">${a.punctuality_score||'—'}/10</td>
+        <td style="text-align:center">${a.teamwork_score||'—'}/10</td>
+        <td style="text-align:center">${a.job_knowledge_score||'—'}/10</td>
+        <td style="text-align:center">${a.output_quality_score||'—'}/10</td>
+        <td style="text-align:center;font-weight:700;color:var(--goldb)">${a.overall_score||'—'}</td>
+        <td><span class="badge ${a.rating==='Excellent'?'bg-g':a.rating==='Good'?'bg-b':'bg-v'}">${a.rating||'—'}</span></td>
+      </tr>`).join('')}
+    </tbody></table>`:'<div style="text-align:center;padding:20px;color:var(--t3)">No appraisals for this staff member yet</div>';
+  }catch(e){list.textContent='Failed to load';}
+}
+
+async function renderDisciplinary(c){
+  if(!allStaff.length){c.innerHTML='<div class="panel fu" style="padding:30px;text-align:center;color:var(--t3)">No staff</div>';return;}
+  c.innerHTML=`<div class="panel fu">
+    <div class="panel-head"><div class="panel-title">Disciplinary Records</div><button class="btn btn-gold" onclick="openDisciplinary()">+ Log Incident</button></div>
+    <div style="padding:14px 16px">
+      <div style="display:flex;gap:10px;margin-bottom:14px">
+        <select class="fsel" id="discStaff" style="flex:1;padding:8px 11px" onchange="loadDisciplinary()">
+          <option value="">Select staff member…</option>
+          ${allStaff.map(s=>`<option value="${s.id}">${s.full_name}</option>`).join('')}
+        </select>
+      </div>
+      <div id="discList" style="color:var(--t3);font-size:13px;text-align:center;padding:20px">Select a staff member</div>
+    </div>
+  </div>`;
+}
+
+async function loadDisciplinary(){
+  const sid=document.getElementById('discStaff')?.value;
+  const list=document.getElementById('discList');
+  if(!sid||!list)return;
+  try{
+    const recs=await _get('/api/disciplinary/staff/'+sid);
+    list.innerHTML=recs.length?`<table class="dt" style="width:100%"><thead><tr><th>Date</th><th>Incident</th><th>Action</th><th>Suspension Days</th></tr></thead><tbody>
+      ${recs.map(r=>`<tr>
+        <td>${fmtDate(r.incident_date)}</td>
+        <td style="font-weight:600">${r.incident_type}<div style="font-size:11px;color:var(--t2);margin-top:2px">${r.description?.slice(0,60)||''}</div></td>
+        <td><span class="badge bg-v">${r.action_taken||'—'}</span></td>
+        <td style="text-align:center;color:${r.suspension_days>0?'var(--redb)':'var(--t2)'}">${r.suspension_days||0}</td>
+      </tr>`).join('')}
+    </tbody></table>`:'<div style="text-align:center;padding:20px;color:var(--t3)">No disciplinary records</div>';
+  }catch(e){list.textContent='Failed to load';}
+}
+
+// ── Modal openers ──────────────────────────────────────────────────────────────
+function openCreate(){
+  showModal(`<div class="modal-box">
+    <div class="modal-hd"><span class="modal-title">Add Staff Member</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+    <div class="modal-bd">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div class="form-grp" style="margin:0;grid-column:1/-1"><label class="form-lbl">Full Name *</label><input class="form-inp" id="sfName" placeholder="Full legal name"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Category *</label>
+          <select class="form-inp" id="sfCat" style="padding:10px 13px">
+            ${categories.map(c=>`<option value="${c.id}">${c.name}</option>`).join('')}
+          </select></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Job Title *</label><input class="form-inp" id="sfTitle" placeholder="e.g. Class Teacher"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Contract Type</label>
+          <select class="form-inp" id="sfContract" style="padding:10px 13px">
+            <option>Permanent</option><option>Contract</option><option>Part-Time</option><option>Casual</option>
+          </select></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Phone *</label><input class="form-inp" id="sfPhone" placeholder="024XXXXXXX"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Email</label><input class="form-inp" id="sfEmail" type="email" placeholder="staff@school.edu.gh"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Date Joined</label><input class="form-inp" id="sfDate" type="date" value="${new Date().toISOString().slice(0,10)}"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Basic Salary (GHS)</label><input class="form-inp" id="sfSalary" type="number" placeholder="2500"></div>
+        <div class="form-grp" style="margin:0;grid-column:1/-1"><label class="form-lbl">Bank Name</label><input class="form-inp" id="sfBank" placeholder="e.g. GCB Bank"></div>
+        <div class="form-grp" style="margin:0;grid-column:1/-1"><label class="form-lbl">Bank Account Number</label><input class="form-inp" id="sfAcct" placeholder="Account number"></div>
+      </div>
+    </div>
+    <div class="modal-ft"><button class="btn btn-ghost" onclick="closeModal()">Cancel</button><button class="btn btn-gold" onclick="submitCreate()">Add Staff</button></div>
+  </div>`);
+}
+
+async function submitCreate(){
+  const data={full_name:document.getElementById('sfName').value.trim(),category_id:document.getElementById('sfCat').value,job_title:document.getElementById('sfTitle').value.trim(),contract_type:document.getElementById('sfContract').value,phone:document.getElementById('sfPhone').value.trim(),email:document.getElementById('sfEmail').value.trim()||null,date_joined:document.getElementById('sfDate').value,basic_salary:document.getElementById('sfSalary').value||0,bank_name:document.getElementById('sfBank').value.trim()||null,bank_account_number:document.getElementById('sfAcct').value.trim()||null};
+  if(!data.full_name||!data.phone){toast('Name and phone are required','e');return;}
+  try{
+    const r=await _post('/api/payroll/staff',data);
+    closeModal();toast('Staff member added: '+r.staff_id,'s');
+    allStaff=await _get('/api/payroll/staff').catch(()=>[]);
+    setTab('staff',document.querySelector('#tabBar .tab.active'));
+  }catch(e){toast('Failed: '+e.message,'e');}
+}
+
+function openProfile(id){
+  const s=allStaff.find(x=>x.id===id);
+  if(!s)return;
+  showModal(`<div class="modal-box" style="max-width:520px">
+    <div class="modal-hd"><span class="modal-title">Staff Profile — ${s.full_name}</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+    <div class="modal-bd">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:13px">
+        ${[['Staff ID',s.staff_id],['Category',s.category_name||s.category],['Job Title',s.job_title],['Contract',s.contract_type],['Phone',s.phone],['Email',s.email||'—'],['Date Joined',fmtDate(s.date_joined)],['Bank',s.bank_name||'—'],['Account',s.bank_account_number||'—'],['Basic Salary','GHS '+Number(s.basic_salary||0).toLocaleString()]].map(([l,v])=>`<div><span style="color:var(--t2)">${l}:</span> <strong>${v||'—'}</strong></div>`).join('')}
+      </div>
+      <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--b0)">
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-ghost" style="font-size:11px" onclick="openLeaveHistory(${s.id})">🏖 Leave History</button>
+          <button class="btn btn-ghost" style="font-size:11px" onclick="openAppraisalHistory(${s.id})">📊 Appraisals</button>
+          <button class="btn btn-ghost" style="font-size:11px" onclick="openPaySlips(${s.id})">💰 Pay Slips</button>
+        </div>
+      </div>
+    </div>
+    <div class="modal-ft"><button class="btn btn-ghost" onclick="closeModal()">Close</button></div>
+  </div>`);
+}
+
+async function openSalaryModal(staffId, staffName){
+  try{
+    const [struct]=await Promise.all([_get('/api/payroll/salary-structure/'+staffId).catch(()=>null)]);
+    const ss=struct||{};
+    showModal(`<div class="modal-box">
+      <div class="modal-hd"><span class="modal-title">Salary Structure — ${staffName}</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+      <div class="modal-bd">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <div class="form-grp" style="margin:0"><label class="form-lbl">Basic Salary (GHS)</label><input class="form-inp" id="ssBasic" type="number" value="${ss.basic_salary||0}"></div>
+          <div class="form-grp" style="margin:0"><label class="form-lbl">Housing Allowance</label><input class="form-inp" id="ssHouse" type="number" value="${ss.housing_allowance||0}"></div>
+          <div class="form-grp" style="margin:0"><label class="form-lbl">Transport Allowance</label><input class="form-inp" id="ssTrans" type="number" value="${ss.transport_allowance||0}"></div>
+          <div class="form-grp" style="margin:0"><label class="form-lbl">Other Allowances</label><input class="form-inp" id="ssOther" type="number" value="${ss.other_allowances||0}"></div>
+          <div class="form-grp" style="margin:0"><label class="form-lbl">Income Tax Deduction</label><input class="form-inp" id="ssTax" type="number" value="${ss.income_tax||0}"></div>
+          <div class="form-grp" style="margin:0"><label class="form-lbl">SSNIT Deduction</label><input class="form-inp" id="ssSsnit" type="number" value="${ss.social_security||0}"></div>
+        </div>
+      </div>
+      <div class="modal-ft">
+        <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-gold" onclick="saveSalaryStructure(${staffId})">Save Structure</button>
+        <button class="btn btn-gold" onclick="payNow(${staffId},'${staffName}')">💰 Pay Now</button>
+      </div>
+    </div>`);
+  }catch(e){toast('Failed: '+e.message,'e');}
+}
+
+async function saveSalaryStructure(staffId){
+  const basic=Number(document.getElementById('ssBasic').value)||0;
+  const allowances=(Number(document.getElementById('ssHouse').value)||0)+(Number(document.getElementById('ssTrans').value)||0)+(Number(document.getElementById('ssOther').value)||0);
+  const deductions=(Number(document.getElementById('ssTax').value)||0)+(Number(document.getElementById('ssSsnit').value)||0);
+  const net=basic+allowances-deductions;
+  const data={basic_salary:basic,allowances,deductions,net_salary:net};
+  try{await _post('/api/payroll/salary-structure/'+staffId,data);toast('Salary structure saved','s');}
+  catch(e){toast('Failed: '+e.message,'e');}
+}
+
+async function payNow(staffId, staffName){
+  const mth=prompt('Payment month (e.g. May 2026):',new Date().toLocaleString('en-GB',{month:'long',year:'numeric'}));
+  if(!mth)return;
+  try{
+    // Parse "May 2026" → {month:5, year:2026}
+    const mDate = new Date(mth + ' 1');
+    const month = isNaN(mDate.getMonth()) ? new Date().getMonth()+1 : mDate.getMonth()+1;
+    const year = isNaN(mDate.getFullYear()) ? new Date().getFullYear() : mDate.getFullYear();
+    const r=await _post('/api/payroll/pay-salary/'+staffId,{month,year});
+    toast('Salary paid — Payslip: '+(r.payslip_number||'generated'),'s');
+  }catch(e){toast('Failed: '+e.message,'e');}
+}
+
+function openLeaveRequest(){
+  showModal(`<div class="modal-box">
+    <div class="modal-hd"><span class="modal-title">Submit Leave Request</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+    <div class="modal-bd">
+      <div class="form-grp"><label class="form-lbl">Staff Member</label>
+        <select class="form-inp" id="lrStaff" style="padding:10px 13px">
+          ${allStaff.map(s=>`<option value="${s.id}">${s.full_name}</option>`).join('')}
+        </select></div>
+      <div class="form-grp"><label class="form-lbl">Leave Type</label>
+        <select class="form-inp" id="lrType" style="padding:10px 13px">
+          <option>Annual</option><option>Sick</option><option>Maternity</option><option>Paternity</option><option>Emergency</option><option>Unpaid</option>
+        </select></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Start Date</label><input class="form-inp" id="lrStart" type="date"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">End Date</label><input class="form-inp" id="lrEnd" type="date"></div>
+      </div>
+      <div class="form-grp"><label class="form-lbl">Reason</label><textarea class="form-inp" id="lrReason" rows="2" style="resize:vertical"></textarea></div>
+    </div>
+    <div class="modal-ft"><button class="btn btn-ghost" onclick="closeModal()">Cancel</button><button class="btn btn-gold" onclick="submitLeave()">Submit</button></div>
+  </div>`);
+}
+
+async function submitLeave(){
+  const data={staff_id:document.getElementById('lrStaff').value,leave_type:document.getElementById('lrType').value,start_date:document.getElementById('lrStart').value,end_date:document.getElementById('lrEnd').value,reason:document.getElementById('lrReason').value};
+  if(!data.start_date||!data.end_date){toast('Dates required','e');return;}
+  try{await _post('/api/leave',data);closeModal();toast('Leave request submitted','s');renderLeave(document.getElementById('tabContent'));}
+  catch(e){toast('Failed: '+e.message,'e');}
+}
+
+async function approveLeave(id){if(!confirm('Approve this leave request?'))return;try{await _patch('/api/leave/'+id+'/approve',{notes:'Approved'});toast('Approved','s');renderLeave(document.getElementById('tabContent'));}catch(e){toast('Failed: '+e.message,'e');}}
+async function rejectLeave(id){const n=prompt('Reason for rejection:');if(!n)return;try{await _patch('/api/leave/'+id+'/reject',{notes:n});toast('Rejected','e');renderLeave(document.getElementById('tabContent'));}catch(e){toast('Failed: '+e.message,'e');}}
+
+function openAppraisal(){
+  showModal(`<div class="modal-box">
+    <div class="modal-hd"><span class="modal-title">New Appraisal</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+    <div class="modal-bd">
+      <div class="form-grp"><label class="form-lbl">Staff Member</label>
+        <select class="form-inp" id="apStaff" style="padding:10px 13px">
+          ${allStaff.map(s=>`<option value="${s.id}">${s.full_name}</option>`).join('')}
+        </select></div>
+      <div class="form-grp"><label class="form-lbl">Appraisal Period</label><input class="form-inp" id="apPeriod" placeholder="e.g. Term 3 2025/2026"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        ${[['Punctuality','apP1'],['Teamwork','apP2'],['Job Knowledge','apP3'],['Output Quality','apP4']].map(([l,id])=>`<div class="form-grp" style="margin:0"><label class="form-lbl">${l} (0–10)</label><input class="form-inp" id="${id}" type="number" min="0" max="10" placeholder="Score"></div>`).join('')}
+      </div>
+      <div class="form-grp"><label class="form-lbl">Comments</label><textarea class="form-inp" id="apComments" rows="2" style="resize:vertical"></textarea></div>
+    </div>
+    <div class="modal-ft"><button class="btn btn-ghost" onclick="closeModal()">Cancel</button><button class="btn btn-gold" onclick="submitAppraisal()">Save</button></div>
+  </div>`);
+}
+
+async function submitAppraisal(){
+  const data={staff_id:document.getElementById('apStaff').value,appraisal_period:document.getElementById('apPeriod').value,punctuality_score:document.getElementById('apP1').value||null,teamwork_score:document.getElementById('apP2').value||null,job_knowledge_score:document.getElementById('apP3').value||null,output_quality_score:document.getElementById('apP4').value||null,comments:document.getElementById('apComments').value};
+  if(!data.appraisal_period){toast('Period required','e');return;}
+  try{const r=await _post('/api/appraisals',data);closeModal();toast('Appraisal saved — '+r.rating,'s');}
+  catch(e){toast('Failed: '+e.message,'e');}
+}
+
+function openDisciplinary(){
+  showModal(`<div class="modal-box">
+    <div class="modal-hd"><span class="modal-title">Log Disciplinary Incident</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+    <div class="modal-bd">
+      <div class="form-grp"><label class="form-lbl">Staff Member</label>
+        <select class="form-inp" id="diStaff" style="padding:10px 13px">
+          ${allStaff.map(s=>`<option value="${s.id}">${s.full_name}</option>`).join('')}
+        </select></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Incident Date</label><input class="form-inp" id="diDate" type="date" value="${new Date().toISOString().slice(0,10)}"></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Incident Type</label>
+          <select class="form-inp" id="diType" style="padding:10px 13px">
+            <option>Lateness</option><option>Misconduct</option><option>Insubordination</option><option>Absenteeism</option><option>Other</option>
+          </select></div>
+      </div>
+      <div class="form-grp"><label class="form-lbl">Description *</label><textarea class="form-inp" id="diDesc" rows="3" style="resize:vertical" placeholder="Describe the incident in detail…"></textarea></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Action Taken</label>
+          <select class="form-inp" id="diAction" style="padding:10px 13px">
+            <option>Verbal Warning</option><option>Written Warning</option><option>Suspension</option><option>No Action Yet</option>
+          </select></div>
+        <div class="form-grp" style="margin:0"><label class="form-lbl">Suspension Days</label><input class="form-inp" id="diDays" type="number" min="0" value="0"></div>
+      </div>
+    </div>
+    <div class="modal-ft"><button class="btn btn-ghost" onclick="closeModal()">Cancel</button><button class="btn btn-gold" onclick="submitDisciplinary()">Log Incident</button></div>
+  </div>`);
+}
+
+async function submitDisciplinary(){
+  const data={staff_id:document.getElementById('diStaff').value,incident_date:document.getElementById('diDate').value,incident_type:document.getElementById('diType').value,description:document.getElementById('diDesc').value.trim(),action_taken:document.getElementById('diAction').value,suspension_days:Number(document.getElementById('diDays').value)||0};
+  if(!data.description){toast('Description required','e');return;}
+  try{await _post('/api/disciplinary',data);closeModal();toast('Incident logged','s');}
+  catch(e){toast('Failed: '+e.message,'e');}
+}
+
+// Helpers
+async function openLeaveHistory(staffId){closeModal();const r=await _get('/api/leave/staff/'+staffId).catch(()=>[]);showModal(`<div class="modal-box"><div class="modal-hd"><span class="modal-title">Leave History</span><button class="btn-ic" onclick="closeModal()">✕</button></div><div class="modal-bd">${r.length?r.map(lr=>`<div style="padding:8px 0;border-bottom:1px solid var(--b0)"><strong>${lr.leave_type}</strong> · ${fmtDate(lr.start_date)} – ${fmtDate(lr.end_date)} (${lr.total_days}d) <span class="badge ${lr.status==='Approved'?'bg-g':'bg-v'}">${lr.status}</span></div>`).join(''):'<div style="text-align:center;padding:20px;color:var(--t3)">No leave history</div>'}</div><div class="modal-ft"><button class="btn btn-ghost" onclick="closeModal()">Close</button></div></div>`);}
+async function openAppraisalHistory(staffId){closeModal();const r=await _get('/api/appraisals/staff/'+staffId).catch(()=>[]);showModal(`<div class="modal-box"><div class="modal-hd"><span class="modal-title">Appraisal History</span><button class="btn-ic" onclick="closeModal()">✕</button></div><div class="modal-bd">${r.length?r.map(a=>`<div style="padding:8px 0;border-bottom:1px solid var(--b0)"><strong>${a.appraisal_period}</strong> · Overall: <span style="color:var(--goldb);font-weight:700">${a.overall_score||'—'}</span> <span class="badge bg-g">${a.rating||'—'}</span></div>`).join(''):'<div style="text-align:center;padding:20px;color:var(--t3)">No appraisals</div>'}</div><div class="modal-ft"><button class="btn btn-ghost" onclick="closeModal()">Close</button></div></div>`);}
+async function openPaySlips(staffId){closeModal();const r=await _get('/api/payroll/history/'+staffId).catch(()=>[]);const mNames=['','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];showModal(`<div class="modal-box"><div class="modal-hd"><span class="modal-title">Pay Slips</span><button class="btn-ic" onclick="closeModal()">✕</button></div><div class="modal-bd">${r.length?r.map(p=>`<div style="padding:9px 0;border-bottom:1px solid var(--b0);display:flex;justify-content:space-between;align-items:center"><div><strong>${mNames[p.month]||p.month} ${p.year}</strong><div style="font-size:11px;color:var(--t2)">Basic: GHS ${Number(p.basic_salary||0).toLocaleString()} · Net: GHS ${Number(p.amount||p.net_salary||0).toLocaleString()}</div></div><span class="badge bg-g">Paid</span></div>`).join(''):'<div style="text-align:center;padding:20px;color:var(--t3)">No salary payments recorded yet</div>'}</div><div class="modal-ft"><button class="btn btn-ghost" onclick="closeModal()">Close</button></div></div>`);}
+
+// Patch helper
+if(!window._patch) window._patch=(p,d)=>fetch(p,{method:'PATCH',headers:{'Content-Type':'application/json','Authorization':'Bearer '+(localStorage.getItem('token')||'')},body:JSON.stringify(d)}).then(r=>r.json());
+
+init();
+</script>
+</body>
+</html>

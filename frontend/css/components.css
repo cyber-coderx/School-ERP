@@ -1,0 +1,116 @@
+/**
+ * SchoolERP Components CSS (Section 17)
+ * Reusable component styles: lock-banner, draft-banner, undo-bar, pdf-preview
+ * Import this in any page that uses these components.
+ */
+
+/* ─── Draft Banner (Section 6) ──────────────────────────────────────────────── */
+.draft-banner {
+  background: #FFFBEA;
+  border-left: 4px solid var(--amber, #F39C12);
+  border-radius: 0 8px 8px 0;
+  padding: 12px 16px;
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  animation: fadeUp 0.3s ease-out;
+}
+.draft-banner__msg { font-size: 13px; color: #876200; font-weight: 600; }
+.draft-banner__age { font-size: 12px; color: var(--t2, #5A6475); margin-left: 6px; }
+.draft-banner__actions { display: flex; gap: 8px; }
+.draft-banner__restore {
+  padding: 5px 13px; background: #F39C12; color: #fff;
+  border: none; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer;
+}
+.draft-banner__discard {
+  padding: 5px 13px; background: #eee; color: #555;
+  border: none; border-radius: 6px; font-size: 12px; cursor: pointer;
+}
+
+/* ─── Lock Banner (Section 7) ───────────────────────────────────────────────── */
+.lock-banner {
+  background: #FFF3CD;
+  border: 1px solid #FECE6A;
+  border-left: 4px solid #F39C12;
+  border-radius: 8px;
+  padding: 12px 16px;
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.lock-banner__icon { font-size: 20px; flex-shrink: 0; }
+.lock-banner__text { flex: 1; }
+.lock-banner__title { font-size: 13px; font-weight: 700; color: #856404; }
+.lock-banner__subtitle { font-size: 12px; color: #7A5F00; margin-top: 2px; }
+.lock-banner__actions { display: flex; gap: 8px; flex-shrink: 0; }
+.lock-banner__readonly {
+  padding: 5px 12px; background: #F39C12; color: #fff;
+  border: none; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.lock-banner__force {
+  padding: 5px 12px; background: #dc3545; color: #fff;
+  border: none; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;
+}
+
+/* ─── Undo Bar (Section 5) ──────────────────────────────────────────────────── */
+.undo-bar {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #1a1a2e;
+  border: 1px solid #444;
+  border-radius: 10px;
+  padding: 11px 18px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.45);
+  z-index: 9999;
+  font-size: 13px;
+  white-space: nowrap;
+  animation: slideUp 0.25s ease-out;
+}
+.undo-bar__msg { color: #f0ebe3; }
+.undo-bar__btn {
+  background: #C8922A; color: #09080A;
+  border: none; border-radius: 6px; padding: 4px 13px;
+  font-size: 12px; font-weight: 700; cursor: pointer; letter-spacing: 0.04em;
+}
+.undo-bar__close {
+  color: #888; background: none; border: none;
+  cursor: pointer; font-size: 16px; margin-left: 4px;
+}
+.undo-bar__progress {
+  position: absolute; bottom: 0; left: 0;
+  height: 2px; background: #C8922A;
+  border-radius: 0 0 10px 10px;
+}
+
+/* ─── PDF Preview (Section 11) ─────────────────────────────────────────────── */
+.pdf-preview-modal { max-width: 720px; }
+.pdf-preview-frame {
+  width: 100%; height: 520px;
+  border: none; border-radius: 4px;
+  background: #f4f4f4;
+}
+.pdf-preview-toolbar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 0; border-bottom: 1px solid var(--b1, #e0ddd5);
+  margin-bottom: 8px; font-size: 12px; color: var(--t2, #5A6475);
+}
+
+/* ─── Animations ────────────────────────────────────────────────────────────── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes slideUp {
+  from { opacity: 0; transform: translateX(-50%) translateY(20px); }
+  to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+}

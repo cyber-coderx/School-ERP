@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>SchoolERP — My Students</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/frontend/dashboard/css/admin_dashboard.css">
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-wrap">
+    <div class="topbar"><span class="tb-title">My Students</span><div class="user-pill" id="topbarUser"></div></div>
+    <div class="main-content">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:13px;margin-bottom:20px">
+        <div><div class="pg-title">My Students</div><div class="pg-desc" id="desc">Loading…</div></div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px" id="classPills"></div>
+      <div class="panel fu">
+        <div class="panel-head" style="flex-wrap:wrap;gap:10px">
+          <div class="search"><span style="color:var(--t3);font-size:12px">🔍</span><input id="search" placeholder="Search students…" oninput="filterStudents()"></div>
+          <span id="resultCount" style="font-size:12px;color:var(--t2)"></span>
+        </div>
+        <div class="dt-wrap"><table class="dt">
+          <thead><tr><th>Student</th><th>ID</th><th>Class</th><th>Gender</th><th>Guardian</th><th>Phone</th></tr></thead>
+          <tbody id="tbody"><tr><td colspan="6" style="text-align:center;padding:30px;color:var(--t3)">Select a class to view students</td></tr></tbody>
+        </table></div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="toast-ctr" id="toastCtr"></div>
+<script src="/js/utils.js"></script>
+<script>
+if(!authGuard(['teacher','admin'])){}
+renderSidebar('students');
+let classes=[],allStudents=[],filtered=[];
+async function load(){
+  const me = await _get('/api/teachers/me').catch(()=>({}));
+  classes = me.id
+    ? await _get('/api/teachers/'+me.id+'/classes').catch(()=>[])
+    : await _get('/api/classes');  // fallback for admin view
+  document.getElementById('classPills').innerHTML=classes.map(c=>`<div class="role-pill" style="padding:6px 13px;flex:none;cursor:pointer;background:var(--bg3);border:1px solid var(--b2);border-radius:7px;font-size:12px;color:var(--t2);transition:all .18s" onclick="loadClass(${c.id},'${c.name}',this)">${c.name} (${c.student_count||0})</div>`).join('');
+  if(classes.length)document.getElementById('classPills').children[0].click();
+}
+async function loadClass(id,name,el){
+  document.querySelectorAll('#classPills>div').forEach(p=>{p.style.borderColor='var(--b2)';p.style.color='var(--t2)';p.style.background='var(--bg3)';});
+  el.style.borderColor='var(--goldb)';el.style.color='var(--goldb)';el.style.background='var(--golddim)';
+  allStudents=await _get(`/api/classes/${id}/students`);
+  document.getElementById('desc').textContent=`${allStudents.length} students in ${name}`;
+  filterStudents();
+}
+function filterStudents(){
+  const s=document.getElementById('search').value.toLowerCase();
+  filtered=allStudents.filter(st=>!s||(st.full_name||st.first_name+' '+st.last_name).toLowerCase().includes(s)||(st.student_id||'').toLowerCase().includes(s));
+  document.getElementById('resultCount').textContent=filtered.length+' result'+(filtered.length!==1?'s':'');
+  document.getElementById('tbody').innerHTML=filtered.length?filtered.map(s=>`<tr>
+    <td><div style="display:flex;align-items:center;gap:10px">${avEl(s.full_name||s.first_name+' '+s.last_name,'sm')}<div style="font-weight:600;color:var(--t0);font-size:13px">${s.full_name||s.first_name+' '+s.last_name}</div></div></td>
+    <td style="font-family:monospace;font-size:11.5px;color:var(--t2)">${s.student_id}</td>
+    <td>${s.class_name||'—'}</td>
+    <td style="text-transform:capitalize">${s.gender||'—'}</td>
+    <td style="font-size:12px">${s.guardian_name||'—'}</td>
+    <td style="font-size:12px">${s.phone||'—'}</td>
+  </tr>`).join(''):'<tr><td colspan="6" style="text-align:center;padding:30px;color:var(--t3)">No students found</td></tr>';
+}
+load();
+</script>
+</body>
+</html>

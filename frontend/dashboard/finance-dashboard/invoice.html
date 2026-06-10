@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>SchoolERP — Fee Invoice</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/frontend/dashboard/css/admin_dashboard.css">
+  <style>
+    .inv{background:#fff;color:#1a1a2e;max-width:680px;margin:0 auto;border:1px solid #d4cdb8;border-radius:10px;overflow:hidden;font-family:'DM Sans',sans-serif;}
+    .inv-hd{background:linear-gradient(135deg,#09080A,#1a0f1f);padding:28px 32px;display:flex;align-items:center;justify-content:space-between;}
+    .inv-logo{display:flex;align-items:center;gap:12px;}
+    .inv-mark{width:42px;height:42px;background:linear-gradient(135deg,#C8922A,#E8A83C);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;color:#09080A;}
+    .inv-school{color:#F0EBE3;}
+    .inv-school-name{font-family:'Fraunces',Georgia,serif;font-size:17px;font-weight:700;}
+    .inv-school-sub{font-size:10px;color:#7A7268;margin-top:2px;text-transform:uppercase;letter-spacing:.06em;}
+    .inv-meta{text-align:right;color:#BDB5A8;font-size:11px;}
+    .inv-meta strong{color:#E8A83C;font-size:16px;display:block;font-family:'Fraunces',Georgia,serif;margin-bottom:3px;}
+    .inv-body{padding:24px 32px;}
+    .inv-title{font-family:'Fraunces',Georgia,serif;font-size:22px;font-weight:700;color:#0d0d1a;margin-bottom:20px;padding-bottom:16px;border-bottom:2px solid #C8922A;}
+    .inv-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:22px;}
+    .inv-section{background:#f8f6f0;border-radius:8px;padding:14px 16px;}
+    .inv-section-title{font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:#888;margin-bottom:10px;}
+    .inv-field{margin-bottom:7px;}
+    .inv-field-lbl{font-size:10px;color:#888;font-weight:600;text-transform:uppercase;letter-spacing:.04em;}
+    .inv-field-val{font-size:13.5px;color:#0d0d1a;font-weight:600;margin-top:2px;}
+    .inv-table{width:100%;border-collapse:collapse;margin-bottom:20px;}
+    .inv-table th{background:#0d0d1a;color:#F0EBE3;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;padding:9px 12px;text-align:left;}
+    .inv-table td{padding:9px 12px;border-bottom:1px solid #e8e4d8;font-size:13px;color:#2d2d2d;}
+    .inv-table tr:nth-child(even) td{background:#faf8f3;}
+    .inv-total-row{background:linear-gradient(135deg,#09080A,#1a0f1f)!important;}
+    .inv-total-row td{color:#F0EBE3!important;font-weight:700!important;border:none!important;padding:12px!important;}
+    .inv-total-row td:last-child{color:#E8A83C!important;font-family:'Fraunces',Georgia,serif;font-size:18px!important;}
+    .inv-status{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:99px;font-size:12px;font-weight:700;margin-bottom:16px;}
+    .inv-status.paid{background:#d1fae5;color:#065f46;}
+    .inv-status.partial{background:#fef3c7;color:#92400e;}
+    .inv-status.unpaid{background:#fee2e2;color:#991b1b;}
+    .inv-footer{text-align:center;font-size:11px;color:#888;padding:14px 32px;background:#f8f6f0;border-top:1px solid #e8e4d8;line-height:1.6;}
+    .inv-sig-row{display:flex;justify-content:space-between;margin-top:24px;padding-top:20px;border-top:1px solid #e8e4d8;}
+    .inv-sig{text-align:center;width:140px;}
+    .inv-sig-line{height:1px;background:#1a1a2e;margin-bottom:6px;}
+    .inv-sig-lbl{font-size:11px;color:#888;}
+    @media print{.sidebar,.topbar,.main-content>*:not(#invoiceWrap),.btn,.panel-head,.pg-title,.pg-desc{display:none!important;}.main-content{padding:0!important;}.inv{box-shadow:none;border-radius:0;border:1px solid #ccc;}}
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-wrap">
+    <div class="topbar">
+      <span class="tb-title">Fee Invoice</span>
+      <button class="tb-btn" onclick="window.print()" title="Print Invoice">🖨</button>
+      <div class="user-pill" id="topbarUser"></div>
+    </div>
+    <div class="main-content">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:13px;margin-bottom:20px">
+        <div><div class="pg-title">Fee Invoice Generator</div><div class="pg-desc">Generate and print fee invoices for individual students</div></div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-ghost" onclick="window.print()">🖨 Print</button>
+          <button class="btn btn-ghost" onclick="generateAll()">📋 Generate for All</button>
+        </div>
+      </div>
+
+      <!-- Controls -->
+      <div class="panel fu" style="margin-bottom:18px">
+        <div class="panel-head"><div class="panel-title">Invoice Settings</div></div>
+        <div style="padding:16px;display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:12px;align-items:end">
+          <div>
+            <label class="form-lbl" style="font-size:10px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;display:block">Student</label>
+            <select class="form-inp fsel" id="studentSel" style="padding:10px 13px;width:100%" onchange="generateInvoice()">
+              <option value="">Select student…</option>
+            </select>
+          </div>
+          <div>
+            <label class="form-lbl" style="font-size:10px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;display:block">Term</label>
+            <select class="form-inp fsel" id="termSel" style="padding:10px 13px;width:100%" onchange="generateInvoice()">
+              <option>First Term</option><option>Second Term</option><option selected>Third Term</option>
+            </select>
+          </div>
+          <div>
+            <label class="form-lbl" style="font-size:10px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;display:block">Academic Year</label>
+            <input class="form-inp fsel" id="yearInp" value="2025-2026" style="padding:10px 13px">
+          </div>
+          <button class="btn btn-gold" onclick="generateInvoice()">Generate Invoice</button>
+        </div>
+      </div>
+
+      <!-- Invoice preview -->
+      <div id="invoiceWrap">
+        <div style="text-align:center;padding:60px;color:var(--t3)">
+          <div style="font-size:36px;margin-bottom:12px">🧾</div>
+          <div style="font-size:13px">Select a student to generate their fee invoice</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="toast-ctr" id="toastCtr"></div>
+<script src="/js/utils.js"></script>
+<script>
+if(!authGuard(['finance','admin'])){}
+const role=getUser()?.role;
+renderSidebar(role==='finance'?'fees':'finance');
+
+let students=[], feeStructure=[], allPayments=[], invoiceNum=1000;
+
+async function init(){
+  [students, feeStructure, allPayments]=await Promise.all([
+    _get('/api/students'),
+    _get('/api/finance/fee-structure'),
+    _get('/api/finance/payments'),
+  ]);
+  const sel=document.getElementById('studentSel');
+  students.forEach(s=>{const o=document.createElement('option');o.value=s.id;o.textContent=s.first_name+' '+s.last_name+' — '+s.student_id+' ('+s.class_name+')';sel.appendChild(o);});
+}
+
+function generateInvoice(){
+  const sid=document.getElementById('studentSel').value;
+  if(!sid){return;}
+  const student=students.find(s=>String(s.id)===sid);
+  const term=document.getElementById('termSel').value;
+  const year=document.getElementById('yearInp').value;
+  if(!student)return;
+
+  const fs=feeStructure.find(f=>String(f.class_id)===String(student.class_id)&&f.term===term&&f.academic_year===year);
+  const tuition=fs?Number(fs.tuition_fee):800;
+  const other=fs?Number(fs.other_fees):150;
+  const total=fs?Number(fs.total_fee):tuition+other;
+
+  const paid=allPayments.filter(p=>String(p.student_id)===sid&&p.term===term&&p.academic_year===year).reduce((a,p)=>a+Number(p.amount),0);
+  const balance=total-paid;
+  const status=balance<=0?'paid':paid===0?'unpaid':'partial';
+  const statusLabel={paid:'✓ PAID IN FULL',partial:'◑ PARTIAL PAYMENT',unpaid:'✗ PAYMENT PENDING'}[status];
+
+  const invNo=`INV-${year.replace('-','')}-${String(student.id).padStart(4,'0')}`;
+  const today=new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'long',year:'numeric'});
+  const dueDate=new Date(Date.now()+14*24*60*60*1000).toLocaleDateString('en-GB',{day:'2-digit',month:'long',year:'numeric'});
+
+  document.getElementById('invoiceWrap').innerHTML=`<div class="inv" id="invPrint">
+    <div class="inv-hd">
+      <div class="inv-logo">
+        <div class="inv-mark">🎓</div>
+        <div class="inv-school"><div class="inv-school-name">SchoolERP Academy</div><div class="inv-school-sub">Excellence in Education · Accra, Ghana</div></div>
+      </div>
+      <div class="inv-meta"><strong>${invNo}</strong>Issued: ${today}<br>Due: ${dueDate}</div>
+    </div>
+    <div class="inv-body">
+      <div class="inv-title">Fee Invoice — ${term}, ${year}</div>
+      <div class="inv-grid">
+        <div class="inv-section">
+          <div class="inv-section-title">Billed To</div>
+          <div class="inv-field"><div class="inv-field-lbl">Student Name</div><div class="inv-field-val">${student.first_name} ${student.last_name}</div></div>
+          <div class="inv-field"><div class="inv-field-lbl">Student ID</div><div class="inv-field-val">${student.student_id}</div></div>
+          <div class="inv-field"><div class="inv-field-lbl">Class</div><div class="inv-field-val">${student.class_name||'—'} · ${student.level_name||'—'}</div></div>
+          <div class="inv-field"><div class="inv-field-lbl">Guardian</div><div class="inv-field-val">${student.guardian_name||'—'}</div></div>
+        </div>
+        <div class="inv-section">
+          <div class="inv-section-title">Invoice Details</div>
+          <div class="inv-field"><div class="inv-field-lbl">Invoice Number</div><div class="inv-field-val">${invNo}</div></div>
+          <div class="inv-field"><div class="inv-field-lbl">Term</div><div class="inv-field-val">${term}</div></div>
+          <div class="inv-field"><div class="inv-field-lbl">Academic Year</div><div class="inv-field-val">${year}</div></div>
+          <div class="inv-field"><div class="inv-field-lbl">Status</div><div><span class="inv-status ${status}">${statusLabel}</span></div></div>
+        </div>
+      </div>
+      <table class="inv-table">
+        <thead><tr><th>#</th><th>Description</th><th style="text-align:right">Amount</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td><strong>Tuition Fee</strong> — ${term} ${year}</td><td style="text-align:right;font-weight:600">GHS ${tuition.toLocaleString()}</td></tr>
+          <tr><td>2</td><td><strong>Other Fees</strong> — Books, Activities, Levies</td><td style="text-align:right;font-weight:600">GHS ${other.toLocaleString()}</td></tr>
+          <tr class="inv-total-row"><td colspan="2">TOTAL FEE</td><td style="text-align:right">GHS ${total.toLocaleString()}</td></tr>
+        </tbody>
+      </table>
+      ${paid>0?`<div style="background:#d1fae5;border:1px solid #a7f3d0;border-radius:8px;padding:12px 16px;display:flex;justify-content:space-between;margin-bottom:16px"><span style="font-size:13px;color:#065f46;font-weight:600">Amount Paid</span><span style="font-size:16px;font-weight:700;color:#065f46;font-family:'Fraunces',Georgia,serif">GHS ${paid.toLocaleString()}</span></div>`:''}
+      ${balance>0?`<div style="background:#fee2e2;border:1px solid #fca5a5;border-radius:8px;padding:12px 16px;display:flex;justify-content:space-between;margin-bottom:16px"><span style="font-size:13px;color:#991b1b;font-weight:600">Balance Due</span><span style="font-size:16px;font-weight:700;color:#991b1b;font-family:'Fraunces',Georgia,serif">GHS ${balance.toLocaleString()}</span></div>`:
+      `<div style="background:#d1fae5;border:1px solid #a7f3d0;border-radius:8px;padding:12px 16px;text-align:center;margin-bottom:16px;font-size:13px;color:#065f46;font-weight:700">✓ No outstanding balance — Thank you!</div>`}
+      <div style="background:#faf8f2;border:1px solid #e8e4d8;border-radius:8px;padding:14px 16px;font-size:12px;color:#444;margin-bottom:20px">
+        <strong>Payment Methods:</strong> Cash · Mobile Money (MTN/Vodafone/AirtelTigo) · Bank Transfer<br>
+        <strong>Payment Office:</strong> Open Mon–Fri, 8:00 AM – 4:00 PM<br>
+        <strong>Note:</strong> Please quote your Student ID when making payment. Keep this invoice as proof of billing.
+      </div>
+      <div class="inv-sig-row">
+        <div class="inv-sig"><div class="inv-sig-line"></div><div class="inv-sig-lbl">Accounts Officer</div></div>
+        <div class="inv-sig"><div class="inv-sig-line"></div><div class="inv-sig-lbl">Parent / Guardian Signature</div></div>
+        <div class="inv-sig"><div class="inv-sig-line"></div><div class="inv-sig-lbl">School Stamp</div></div>
+      </div>
+    </div>
+    <div class="inv-footer">
+      SchoolERP Academy · P.O. Box 123, Accra · Tel: +233 30 123 4567 · admin@stmarys.edu.gh<br>
+      This is a computer-generated invoice. Please retain for your records.
+    </div>
+  </div>`;
+  toast('Invoice generated — ready to print','s');
+}
+
+async function generateAll(){
+  const term=document.getElementById('termSel').value;
+  const year=document.getElementById('yearInp').value;
+  const rows=[['Student ID','Name','Class','Tuition','Other Fees','Total','Paid','Balance','Status']];
+  students.forEach(s=>{
+    const fs=feeStructure.find(f=>String(f.class_id)===String(s.class_id)&&f.term===term&&f.academic_year===year);
+    const total=fs?Number(fs.total_fee):950;
+    const paid=allPayments.filter(p=>String(p.student_id)===String(s.id)&&p.term===term&&p.academic_year===year).reduce((a,p)=>a+Number(p.amount),0);
+    const balance=total-paid;
+    const status=balance<=0?'Paid':paid===0?'Unpaid':'Partial';
+    rows.push([s.student_id,s.first_name+' '+s.last_name,s.class_name,fs?.tuition_fee||800,fs?.other_fees||150,total,paid,balance,status]);
+  });
+  const csv=rows.map(r=>r.join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
+  a.download=`fee_invoices_${term.replace(' ','_')}_${year}_${today()}.csv`;
+  a.click();
+  toast(`Invoice CSV for ${students.length} students exported`,'s');
+}
+
+init();
+</script>
+</body>
+</html>
