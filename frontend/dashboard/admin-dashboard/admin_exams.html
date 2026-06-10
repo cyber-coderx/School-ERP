@@ -1,8 +1,8 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
-  <title>SchoolERP — Exam Management</title>
+  <title>SchoolERP â€” Exam Management</title>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/frontend/dashboard/css/admin_dashboard.css">
   <style>
@@ -14,7 +14,6 @@
 </head>
 <body>
 <div class="app-shell">
-  <aside class="sidebar" id="sidebar"></aside>
   <div class="main-wrap">
     <div class="topbar">
       <span class="tb-title">Exam Management</span>
@@ -24,21 +23,21 @@
     <div class="main-content">
       <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:13px;margin-bottom:22px">
         <div><div class="pg-title">Exams &amp; Results</div><div class="pg-desc">Manage examination schedules and view results</div></div>
-        <button class="btn btn-gold" onclick="openCreate()">➕ Create Exam</button>
+        <button class="btn btn-gold" onclick="openCreate()">âž• Create Exam</button>
       </div>
 
       <div class="g2">
         <!-- Exams list -->
         <div>
           <p style="font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--t3);margin-bottom:11px">Examination Periods</p>
-          <div id="examList"><div style="text-align:center;padding:30px;color:var(--t3)">Loading…</div></div>
+          <div id="examList"><div style="text-align:center;padding:30px;color:var(--t3)">Loadingâ€¦</div></div>
         </div>
 
         <!-- Results panel -->
         <div>
           <p style="font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--t3);margin-bottom:11px">Results for Selected Exam</p>
           <div class="panel" id="resultsPanel" style="min-height:200px">
-            <div style="padding:40px;text-align:center;color:var(--t3)">← Select an exam to view results</div>
+            <div style="padding:40px;text-align:center;color:var(--t3)">â† Select an exam to view results</div>
           </div>
         </div>
       </div>
@@ -69,14 +68,14 @@ function renderExamList(){
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
         <div style="font-family:var(--ff-d);font-size:15px;font-weight:700;color:var(--t0)">${e.name}</div>
         <div style="display:flex;gap:5px">
-          <button class="btn-ic" onclick="event.stopPropagation();editExam(exams[${i}])" title="Edit">✏️</button>
-          <button class="btn-ic" onclick="event.stopPropagation();deleteExam(${e.id},'${e.name}')" title="Delete" style="color:var(--redb)">🗑</button>
+          <button class="btn-ic" onclick="event.stopPropagation();editExam(exams[${i}])" title="Edit">âœï¸</button>
+          <button class="btn-ic" onclick="event.stopPropagation();deleteExam(${e.id},'${e.name}')" title="Delete" style="color:var(--redb)">ðŸ—‘</button>
         </div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <span class="badge bg-b">${e.term}</span>
         <span class="badge bg-v">${e.academic_year}</span>
-        ${e.date?`<span style="font-size:11px;color:var(--t3)">📅 ${fmtDate(e.date)}</span>`:''}
+        ${e.date?`<span style="font-size:11px;color:var(--t3)">ðŸ“… ${fmtDate(e.date)}</span>`:''}
       </div>
     </div>`).join('') : '<div style="padding:30px;text-align:center;color:var(--t3)">No exams yet. Create your first exam.</div>';
 }
@@ -85,12 +84,12 @@ async function selectExam(exam){
   selectedExam=exam;
   renderExamList();
   const panel=document.getElementById('resultsPanel');
-  panel.innerHTML=`<div class="panel-head"><div><div class="panel-title">${exam.name}</div><div class="panel-sub">Loading results…</div></div></div>`;
+  panel.innerHTML=`<div class="panel-head"><div><div class="panel-title">${exam.name}</div><div class="panel-sub">Loading resultsâ€¦</div></div></div>`;
   try{
     const results=await _get(`/api/results/exam/${exam.id}`);
     if(!results.length){
-      panel.innerHTML=`<div class="panel-head"><div><div class="panel-title">${exam.name}</div><div class="panel-sub">${exam.term} · ${exam.academic_year}</div></div><a href="/frontend/dashboard/teacher-dashboard/teacher_exams.html" class="btn btn-gold" style="font-size:11px">Enter Results →</a></div>
-        <div style="padding:50px;text-align:center;color:var(--t3)"><div style="font-size:32px;margin-bottom:12px">📝</div><div style="font-size:13px;color:var(--t2)">No results entered yet.</div></div>`;
+      panel.innerHTML=`<div class="panel-head"><div><div class="panel-title">${exam.name}</div><div class="panel-sub">${exam.term} Â· ${exam.academic_year}</div></div><a href="/frontend/dashboard/teacher-dashboard/teacher_exams.html" class="btn btn-gold" style="font-size:11px">Enter Results â†’</a></div>
+        <div style="padding:50px;text-align:center;color:var(--t3)"><div style="font-size:32px;margin-bottom:12px">ðŸ“</div><div style="font-size:13px;color:var(--t2)">No results entered yet.</div></div>`;
       return;
     }
     // Summary stats
@@ -99,10 +98,10 @@ async function selectExam(exam){
     const bySubject={};results.forEach(r=>{if(!bySubject[r.subject_name])bySubject[r.subject_name]={total:0,count:0};bySubject[r.subject_name].total+=Number(r.score);bySubject[r.subject_name].count++;});
     panel.innerHTML=`
       <div class="panel-head">
-        <div><div class="panel-title">${exam.name}</div><div class="panel-sub">${exam.term} · ${results.length} results across ${Object.keys(bySubject).length} subjects</div></div>
+        <div><div class="panel-title">${exam.name}</div><div class="panel-sub">${exam.term} Â· ${results.length} results across ${Object.keys(bySubject).length} subjects</div></div>
         <div style="display:flex;gap:7px">
-          <button class="btn btn-ghost" onclick="exportResults(${exam.id})" style="font-size:11px">⬇ CSV</button>
-          <a href="/frontend/dashboard/admin-dashboard/admin_report_cards.html" class="btn btn-gold" style="font-size:11px">📋 Report Cards</a>
+          <button class="btn btn-ghost" onclick="exportResults(${exam.id})" style="font-size:11px">â¬‡ CSV</button>
+          <a href="/frontend/dashboard/admin-dashboard/admin_report_cards.html" class="btn btn-gold" style="font-size:11px">ðŸ“‹ Report Cards</a>
         </div>
       </div>
       <!-- Summary -->
@@ -112,14 +111,14 @@ async function selectExam(exam){
       <!-- Subject breakdown -->
       <div style="padding:14px 16px 0">
         <div style="font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--t3);margin-bottom:10px">Subject Averages</div>
-        ${Object.entries(bySubject).map(([sub,d])=>{const a=Math.round(d.total/d.count);const col=a>=70?'var(--greenb)':a>=50?'var(--amber)':'var(--redb)';return`<div style="display:flex;align-items:center;gap:10px;margin-bottom:9px"><div style="font-size:12px;color:var(--t1);width:130px;flex-shrink:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${sub}</div><div class="prog" style="flex:1;height:5px"><div class="prog-fill" style="width:${a}%;background:${col}"></div></div><div style="width:36px;text-align:right;font-size:12px;font-weight:700;color:${col}">${a}%</div><div style="font-size:11px;color:var(--t3);width:30px">${d.count}×</div></div>`;}).join('')}
+        ${Object.entries(bySubject).map(([sub,d])=>{const a=Math.round(d.total/d.count);const col=a>=70?'var(--greenb)':a>=50?'var(--amber)':'var(--redb)';return`<div style="display:flex;align-items:center;gap:10px;margin-bottom:9px"><div style="font-size:12px;color:var(--t1);width:130px;flex-shrink:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${sub}</div><div class="prog" style="flex:1;height:5px"><div class="prog-fill" style="width:${a}%;background:${col}"></div></div><div style="width:36px;text-align:right;font-size:12px;font-weight:700;color:${col}">${a}%</div><div style="font-size:11px;color:var(--t3);width:30px">${d.count}Ã—</div></div>`;}).join('')}
       </div>
       <!-- Results table -->
       <div class="dt-wrap" style="margin-top:8px"><table class="dt">
         <thead><tr><th>Student</th><th>Class</th><th>Subject</th><th>Score</th><th>Grade</th></tr></thead>
         <tbody>${results.map(r=>`<tr>
           <td><div style="font-weight:600;color:var(--t0);font-size:13px">${r.first_name} ${r.last_name}</div></td>
-          <td style="font-size:12px">${r.class_name||'—'}</td>
+          <td style="font-size:12px">${r.class_name||'â€”'}</td>
           <td><span class="badge bg-v" style="font-size:10px">${r.subject_name}</span></td>
           <td style="font-family:var(--ff-d);font-weight:700;color:${Number(r.score)>=50?'var(--greenb)':'var(--redb)'}">${r.score}</td>
           <td><span class="badge ${gb[r.grade]||'bg-r'}">${r.grade}</span></td>
@@ -130,7 +129,7 @@ async function selectExam(exam){
 
 function openCreate(){
   showModal(`<div class="modal-box">
-    <div class="modal-hd"><span class="modal-title">Create Examination</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+    <div class="modal-hd"><span class="modal-title">Create Examination</span><button class="btn-ic" onclick="closeModal()">âœ•</button></div>
     <div class="modal-bd">
       <div class="form-grp"><label class="form-lbl">Exam Name</label><input class="form-inp" id="eName" placeholder="e.g. Third Term Examination 2026"></div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:13px">
@@ -155,7 +154,7 @@ async function submitCreate(){
 
 function editExam(exam){
   showModal(`<div class="modal-box">
-    <div class="modal-hd"><span class="modal-title">Edit Exam</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+    <div class="modal-hd"><span class="modal-title">Edit Exam</span><button class="btn-ic" onclick="closeModal()">âœ•</button></div>
     <div class="modal-bd">
       <div class="form-grp"><label class="form-lbl">Exam Name</label><input class="form-inp" id="eeName" value="${exam.name}"></div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:13px">
@@ -196,3 +195,6 @@ load();
 </script>
 </body>
 </html>
+
+
+

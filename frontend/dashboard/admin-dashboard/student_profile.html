@@ -1,8 +1,8 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
-  <title>SchoolERP — Student Profile</title>
+  <title>SchoolERP â€” Student Profile</title>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/frontend/dashboard/css/admin_dashboard.css">
   <style>
@@ -33,16 +33,16 @@
   <div class="main-wrap">
     <div class="topbar">
       <div style="display:flex;align-items:center;gap:8px">
-        <button class="btn btn-ghost no-print" onclick="history.back()" style="font-size:12px;padding:5px 10px">← Back</button>
+        <button class="btn btn-ghost no-print" onclick="history.back()" style="font-size:12px;padding:5px 10px">â† Back</button>
         <span class="tb-title" id="pageTitle">Student Profile</span>
       </div>
       <div style="display:flex;gap:8px">
-        <button class="btn btn-ghost no-print" onclick="window.print()" style="font-size:12px">🖨 Print</button>
+        <button class="btn btn-ghost no-print" onclick="window.print()" style="font-size:12px">ðŸ–¨ Print</button>
         <div class="user-pill no-print" id="topbarUser"></div>
       </div>
     </div>
     <div class="main-content" id="profileRoot" style="padding:12px">
-      <div style="text-align:center;padding:60px;color:var(--t3)">Loading student profile…</div>
+      <div style="text-align:center;padding:60px;color:var(--t3)">Loading student profileâ€¦</div>
     </div>
   </div>
 </div>
@@ -57,7 +57,7 @@ const studentId = new URLSearchParams(location.search).get('id');
 let student=null, attendance=[], results=[], payments=[], guardians=[], balance=null, classes=[];
 
 async function load(){
-  if(!studentId){document.getElementById('profileRoot').innerHTML='<div style="text-align:center;padding:60px;color:var(--redb)">No student ID in URL. <a href="admin_students.html">← Back to Students</a></div>';return;}
+  if(!studentId){document.getElementById('profileRoot').innerHTML='<div style="text-align:center;padding:60px;color:var(--redb)">No student ID in URL. <a href="admin_students.html">â† Back to Students</a></div>';return;}
   try{
     [student, attendance, results, payments, guardians, classes] = await Promise.all([
       _get('/api/students/'+studentId),
@@ -96,27 +96,27 @@ function render(){
             ${student.first_name} ${student.last_name}${student.other_names?' '+student.other_names:''}
           </div>
           <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px">
-            <span class="badge bg-b">${student.class_name||'—'}</span>
-            <span class="badge bg-v">${student.level_name||'—'}</span>
+            <span class="badge bg-b">${student.class_name||'â€”'}</span>
+            <span class="badge bg-v">${student.level_name||'â€”'}</span>
             <span class="badge ${student.status==='active'?'bg-g':'bg-r'}">${student.status||'active'}</span>
             <span style="font-family:monospace;font-size:11.5px;color:var(--goldb);background:var(--golddim);padding:2px 8px;border-radius:4px">${student.student_id}</span>
           </div>
           <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--t2)">
-            ${student.phone?`<span>📞 ${student.phone}</span>`:''}
-            ${student.email?`<span>✉️ ${student.email}</span>`:''}
-            <span>📅 Enrolled: ${fmtDate(student.enrollment_date||student.created_at)}</span>
+            ${student.phone?`<span>ðŸ“ž ${student.phone}</span>`:''}
+            ${student.email?`<span>âœ‰ï¸ ${student.email}</span>`:''}
+            <span>ðŸ“… Enrolled: ${fmtDate(student.enrollment_date||student.created_at)}</span>
           </div>
         </div>
         <div class="no-print" style="display:flex;gap:8px;flex-shrink:0;flex-wrap:wrap">
-          <button class="btn btn-ghost" style="font-size:11px" onclick="openEditModal()">✏️ Edit</button>
-          <button class="btn btn-ghost" style="font-size:11px" onclick="openPromoteModal()">⬆ Promote</button>
-          <a class="btn btn-ghost" style="font-size:11px;text-decoration:none" href="/api/pdf/report-card/${studentId}/1" target="_blank">📄 Report Card</a>
+          <button class="btn btn-ghost" style="font-size:11px" onclick="openEditModal()">âœï¸ Edit</button>
+          <button class="btn btn-ghost" style="font-size:11px" onclick="openPromoteModal()">â¬† Promote</button>
+          <a class="btn btn-ghost" style="font-size:11px;text-decoration:none" href="/api/pdf/report-card/${studentId}/1" target="_blank">ðŸ“„ Report Card</a>
         </div>
       </div>
       <!-- Quick stats -->
       <div style="display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--b0)">
         ${[
-          {l:'Class',v:student.class_name||'—',col:'var(--blue)'},
+          {l:'Class',v:student.class_name||'â€”',col:'var(--blue)'},
           {l:'Attendance',v:attRate+'%',col:attRate>=90?'var(--greenb)':attRate>=75?'var(--amber)':'var(--redb)'},
           {l:'Avg Score',v:avgScore!==null?avgScore+'%':'No results',col:avgScore>=70?'var(--greenb)':avgScore>=50?'var(--amber)':'var(--t2)'},
           {l:'Outstanding',v:'GHS '+Number(outstanding).toLocaleString(),col:outstanding>0?'var(--redb)':'var(--greenb)'},
@@ -130,13 +130,13 @@ function render(){
     <!-- Tabs -->
     <div class="panel fu">
       <div class="tab-bar">
-        <div class="tab-btn active" onclick="setTab('info',this)">📋 Personal Info</div>
-        <div class="tab-btn" onclick="setTab('guardian',this)">👨‍👩‍👧 Parents & Guardian</div>
-        <div class="tab-btn" onclick="setTab('health',this)">🏥 Health</div>
-        <div class="tab-btn" onclick="setTab('academic',this)">📚 Previous School</div>
-        <div class="tab-btn" onclick="setTab('attendance',this)">📅 Attendance (${totalDays})</div>
-        <div class="tab-btn" onclick="setTab('results',this)">📊 Results (${results.length})</div>
-        <div class="tab-btn" onclick="setTab('fees',this)">💰 Fees (${payments.length})</div>
+        <div class="tab-btn active" onclick="setTab('info',this)">ðŸ“‹ Personal Info</div>
+        <div class="tab-btn" onclick="setTab('guardian',this)">ðŸ‘¨â€ðŸ‘©â€ðŸ‘§ Parents & Guardian</div>
+        <div class="tab-btn" onclick="setTab('health',this)">ðŸ¥ Health</div>
+        <div class="tab-btn" onclick="setTab('academic',this)">ðŸ“š Previous School</div>
+        <div class="tab-btn" onclick="setTab('attendance',this)">ðŸ“… Attendance (${totalDays})</div>
+        <div class="tab-btn" onclick="setTab('results',this)">ðŸ“Š Results (${results.length})</div>
+        <div class="tab-btn" onclick="setTab('fees',this)">ðŸ’° Fees (${payments.length})</div>
       </div>
       <div id="tabPane" style="min-height:200px"></div>
     </div>`;
@@ -158,7 +158,7 @@ function setTab(tab, el){
   else if(tab==='fees') renderFees(c);
 }
 
-function infoRow(k,v){return`<div class="info-item"><div class="info-label">${k}</div><div class="info-val">${v||'—'}</div></div>`;}
+function infoRow(k,v){return`<div class="info-item"><div class="info-label">${k}</div><div class="info-val">${v||'â€”'}</div></div>`;}
 
 function renderInfo(c){
   c.innerHTML=`<div class="info-grid">
@@ -235,7 +235,7 @@ function renderAcademic(c){
     ${infoRow('Previous School',student.previous_school_name)}
     ${infoRow('Previous Class / Grade',student.previous_class)}
     ${infoRow('Reason for Leaving',student.reason_for_leaving)}
-    ${student.previous_report_card_url?`<div class="info-item" style="grid-column:1/-1"><div class="info-label">Previous Report Card</div><div class="info-val"><a href="${student.previous_report_card_url}" target="_blank" class="btn btn-ghost" style="font-size:11px;text-decoration:none">📎 View File</a></div></div>`:''}
+    ${student.previous_report_card_url?`<div class="info-item" style="grid-column:1/-1"><div class="info-label">Previous Report Card</div><div class="info-val"><a href="${student.previous_report_card_url}" target="_blank" class="btn btn-ghost" style="font-size:11px;text-decoration:none">ðŸ“Ž View File</a></div></div>`:''}
   </div>
   <div class="info-grid" style="border-top:1px solid var(--b0)">
     ${infoRow('Exam Results on File',results.length+' results')}
@@ -259,7 +259,7 @@ function renderAttendance(c){
         <div style="height:100%;width:${rate}%;background:${rate>=90?'var(--greenb)':rate>=75?'var(--amber)':'var(--redb)'};border-radius:99px"></div>
       </div>
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
-        ${[['✅ Present',present,'var(--greenb)'],['⏰ Late',late,'var(--amber)'],['❌ Absent',absent,'var(--redb)']].map(([l,v,col])=>
+        ${[['âœ… Present',present,'var(--greenb)'],['â° Late',late,'var(--amber)'],['âŒ Absent',absent,'var(--redb)']].map(([l,v,col])=>
           `<div style="background:var(--bg2);border-radius:9px;padding:13px;text-align:center">
             <div style="font-family:var(--ff-d);font-size:24px;font-weight:700;color:${col};margin-bottom:4px">${v}</div>
             <div style="font-size:11px;color:var(--t3)">${l}</div>
@@ -278,7 +278,7 @@ function renderAttendance(c){
 }
 
 function renderResults(c){
-  if(!results.length){c.innerHTML=`<div style="text-align:center;padding:50px;color:var(--t3)"><div style="font-size:32px;margin-bottom:10px">📊</div>No results recorded yet</div>`;return;}
+  if(!results.length){c.innerHTML=`<div style="text-align:center;padding:50px;color:var(--t3)"><div style="font-size:32px;margin-bottom:10px">ðŸ“Š</div>No results recorded yet</div>`;return;}
   const byExam={};
   results.forEach(r=>{const k=r.exam_name||('Exam '+r.exam_id);if(!byExam[k])byExam[k]=[];byExam[k].push(r);});
   const gradeCol=g=>({A:'var(--greenb)',A1:'var(--greenb)',B:'var(--blue)',B2:'var(--blue)',B3:'var(--blue)',C:'var(--violetb)',C4:'var(--violetb)',C5:'var(--violetb)',C6:'var(--violetb)',D:'var(--amber)',D7:'var(--amber)',E:'var(--amber)',E8:'var(--amber)',F:'var(--redb)',F9:'var(--redb)'}[g]||'var(--redb)');
@@ -292,7 +292,7 @@ function renderResults(c){
       </div>
       ${rows.map(r=>{const pct=Number(r.score||0);const col=pct>=80?'var(--greenb)':pct>=65?'var(--blue)':pct>=50?'var(--amber)':'var(--redb)';return`
         <div class="result-row">
-          <div style="width:140px;font-size:12.5px;color:var(--t1);flex-shrink:0">${r.subject_name||'—'}</div>
+          <div style="width:140px;font-size:12.5px;color:var(--t1);flex-shrink:0">${r.subject_name||'â€”'}</div>
           <div class="score-bar"><div class="score-fill" style="width:${pct}%;background:${col}"></div></div>
           <span style="width:36px;text-align:right;font-weight:700;font-size:13px;color:${col}">${r.score}</span>
           <span style="width:32px;text-align:center;font-size:12px;font-weight:700;color:${gradeCol(r.grade)}">${r.grade||''}</span>
@@ -308,44 +308,44 @@ function renderFees(c){
     ${outstanding>0?`
     <div class="balance-box" style="background:var(--reddim);border:1px solid var(--red)">
       <div style="display:flex;justify-content:space-between;align-items:center">
-        <div><div style="font-weight:700;color:var(--redb);font-size:13px">⚠ Outstanding Balance</div>
+        <div><div style="font-weight:700;color:var(--redb);font-size:13px">âš  Outstanding Balance</div>
           <div style="font-size:11.5px;color:var(--t2);margin-top:2px">Please clear before next term</div></div>
         <div style="font-family:var(--ff-d);font-size:22px;font-weight:700;color:var(--redb)">GHS ${Number(outstanding).toLocaleString()}</div>
       </div>
     </div>`:`
     <div class="balance-box" style="background:var(--greendim);border:1px solid var(--green)">
       <div style="display:flex;justify-content:space-between;align-items:center">
-        <div style="font-weight:700;color:var(--greenb)">✅ No Outstanding Balance</div>
+        <div style="font-weight:700;color:var(--greenb)">âœ… No Outstanding Balance</div>
         <div style="font-size:12px;color:var(--t2)">All fees cleared</div>
       </div>
     </div>`}
     ${payments.length?`
     <div style="padding:0 16px 6px">
-      <div style="font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--t3);margin-bottom:8px">Payment History (${payments.length} payments · GHS ${Number(total).toLocaleString()} total)</div>
+      <div style="font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--t3);margin-bottom:8px">Payment History (${payments.length} payments Â· GHS ${Number(total).toLocaleString()} total)</div>
       <div class="dt-wrap"><table class="dt">
         <thead><tr><th>Receipt No.</th><th>Items</th><th>Amount</th><th>Method</th><th>Term</th><th>Date</th><th></th></tr></thead>
         <tbody>${payments.map(p=>{
           const items=p.payment_items?JSON.parse(typeof p.payment_items==='string'?p.payment_items:'[]'):[];
           return`<tr>
-            <td style="font-family:monospace;font-size:11px;color:var(--goldb)">${p.receipt_number||'—'}</td>
-            <td style="font-size:12px">${items.length?items.map(i=>i.fee_type).join(', '):(p.fee_type||'—')}</td>
+            <td style="font-family:monospace;font-size:11px;color:var(--goldb)">${p.receipt_number||'â€”'}</td>
+            <td style="font-size:12px">${items.length?items.map(i=>i.fee_type).join(', '):(p.fee_type||'â€”')}</td>
             <td style="font-family:var(--ff-d);font-weight:700;color:var(--greenb)">GHS ${Number(p.amount||0).toLocaleString()}</td>
             <td><span class="badge bg-b">${p.payment_method||'Cash'}</span></td>
-            <td style="font-size:11.5px">${p.term||'—'}</td>
+            <td style="font-size:11.5px">${p.term||'â€”'}</td>
             <td style="font-size:11.5px;color:var(--t2)">${fmtDate(p.payment_date||p.created_at)}</td>
-            <td><a href="/api/pdf/receipt/${p.id}" target="_blank" class="btn btn-ghost no-print" style="font-size:10px;padding:3px 8px;text-decoration:none">🖨</a></td>
+            <td><a href="/api/pdf/receipt/${p.id}" target="_blank" class="btn btn-ghost no-print" style="font-size:10px;padding:3px 8px;text-decoration:none">ðŸ–¨</a></td>
           </tr>`}).join('')}
         </tbody>
       </table></div>
     </div>`:'<div style="text-align:center;padding:40px;color:var(--t3)">No payments recorded</div>'}`;
 }
 
-// ── Edit modal — full student fields ──────────────────────────────────────────
+// â”€â”€ Edit modal â€” full student fields â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 function openEditModal(){
   if(!student)return;
   const cls=classes;
   showModal(`<div class="modal-box" style="max-width:680px;max-height:90vh;overflow-y:auto">
-    <div class="modal-hd"><span class="modal-title">Edit Student — ${student.first_name} ${student.last_name}</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+    <div class="modal-hd"><span class="modal-title">Edit Student â€” ${student.first_name} ${student.last_name}</span><button class="btn-ic" onclick="closeModal()">âœ•</button></div>
     <div class="modal-bd">
 
       <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--t3);margin-bottom:10px">Personal Information</div>
@@ -405,7 +405,7 @@ function openEditModal(){
     </div>
     <div class="modal-ft">
       <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
-      <button class="btn btn-gold" onclick="saveAllFields(${student.id})">💾 Save All Changes</button>
+      <button class="btn btn-gold" onclick="saveAllFields(${student.id})">ðŸ’¾ Save All Changes</button>
     </div>
   </div>`);
 }
@@ -438,7 +438,7 @@ async function saveAllFields(id){
 
 function openAddGuardian(){
   showModal(`<div class="modal-box" style="max-width:420px">
-    <div class="modal-hd"><span class="modal-title">Add Guardian Record</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+    <div class="modal-hd"><span class="modal-title">Add Guardian Record</span><button class="btn-ic" onclick="closeModal()">âœ•</button></div>
     <div class="modal-bd">
       <div class="form-grp"><label class="form-lbl">Full Name *</label><input class="form-inp" id="ag_name" placeholder="Guardian full name"></div>
       <div class="form-grp"><label class="form-lbl">Relationship *</label>
@@ -467,18 +467,18 @@ async function saveGuardian(){
 function openPromoteModal(){
   if(!student)return;
   showModal(`<div class="modal-box" style="max-width:400px">
-    <div class="modal-hd"><span class="modal-title">Promote Student</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+    <div class="modal-hd"><span class="modal-title">Promote Student</span><button class="btn-ic" onclick="closeModal()">âœ•</button></div>
     <div class="modal-bd">
       <p style="font-size:13.5px;color:var(--t1);margin-bottom:14px">
         Promote <strong>${student.first_name} ${student.last_name}</strong> from <strong style="color:var(--goldb)">${student.class_name}</strong>?
       </p>
       <div style="background:var(--amberdim);border-radius:8px;padding:11px 14px;font-size:12.5px;color:var(--amber)">
-        ⚠️ This action moves the student up one class level and cannot be undone automatically.
+        âš ï¸ This action moves the student up one class level and cannot be undone automatically.
       </div>
     </div>
     <div class="modal-ft">
       <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
-      <button class="btn btn-gold" onclick="confirmPromote()">⬆ Confirm Promotion</button>
+      <button class="btn btn-gold" onclick="confirmPromote()">â¬† Confirm Promotion</button>
     </div>
   </div>`);
 }
@@ -492,3 +492,6 @@ load();
 </script>
 </body>
 </html>
+
+
+

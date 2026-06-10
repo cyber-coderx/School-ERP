@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
@@ -25,8 +25,8 @@
       <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:13px;margin-bottom:20px">
         <div><div class="pg-title">Mark Attendance</div><div class="pg-desc">Select a class and mark student attendance</div></div>
         <div style="display:flex;gap:8px">
-          <button class="btn btn-ghost" onclick="markAll('present')">✓ All Present</button>
-          <button class="btn btn-gold" onclick="save()">💾 Save</button>
+          <button class="btn btn-ghost" onclick="markAll('present')">âœ“ All Present</button>
+          <button class="btn btn-gold" onclick="save()">ðŸ’¾ Save</button>
         </div>
       </div>
       <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:18px" id="classPills"></div>
@@ -38,7 +38,7 @@
       </div>
       <div class="panel fu">
         <div class="panel-head"><div class="panel-title" id="panelTitle">Select a class</div><div class="panel-sub" id="panelSub"></div></div>
-        <div id="attBody" style="padding:8px 16px 16px"><div style="text-align:center;padding:40px;color:var(--t3)">← Select a class to begin</div></div>
+        <div id="attBody" style="padding:8px 16px 16px"><div style="text-align:center;padding:40px;color:var(--t3)">â† Select a class to begin</div></div>
       </div>
     </div>
   </div>
@@ -70,7 +70,7 @@ async function loadStudents(cls){
   attendance={};
   if(ex&&ex.records&&ex.records.length){ex.records.forEach(r=>{attendance[r.student_id]=r.status;});}
   else{students.forEach(s=>{attendance[s.id]='present';});}
-  document.getElementById('panelSub').textContent=`${students.length} students · ${di.value}`;
+  document.getElementById('panelSub').textContent=`${students.length} students Â· ${di.value}`;
   renderStudents();
 }
 function renderStudents(){
@@ -81,9 +81,9 @@ function renderStudents(){
       ${avEl(s.full_name||s.first_name+' '+s.last_name,'sm')}
       <div style="flex:1"><div style="font-size:13px;font-weight:600;color:var(--t0)">${s.full_name||s.first_name+' '+s.last_name}</div><div style="font-size:11px;color:var(--t2)">${s.student_id}</div></div>
       <div style="display:flex;gap:4px">
-        <button class="att-btn${st==='present'?' present':''}" onclick="mark(${s.id},'present')">✓ Present</button>
-        <button class="att-btn${st==='late'?' late':''}" onclick="mark(${s.id},'late')">⏰ Late</button>
-        <button class="att-btn${st==='absent'?' absent':''}" onclick="mark(${s.id},'absent')">✕ Absent</button>
+        <button class="att-btn${st==='present'?' present':''}" onclick="mark(${s.id},'present')">âœ“ Present</button>
+        <button class="att-btn${st==='late'?' late':''}" onclick="mark(${s.id},'late')">â° Late</button>
+        <button class="att-btn${st==='absent'?' absent':''}" onclick="mark(${s.id},'absent')">âœ• Absent</button>
       </div>
     </div>`;
   }).join(''):'<div style="text-align:center;padding:30px;color:var(--t3)">No students</div>';
@@ -107,3 +107,7 @@ load();
 </script>
 </body>
 </html>
+
+
+
+

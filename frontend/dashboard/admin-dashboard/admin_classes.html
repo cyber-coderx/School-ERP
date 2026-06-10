@@ -1,20 +1,19 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
-  <title>SchoolERP — Classes</title>
+  <title>SchoolERP â€” Classes</title>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/frontend/dashboard/css/admin_dashboard.css">
 </head>
 <body>
 <div class="app-shell">
-  <aside class="sidebar" id="sidebar"></aside>
   <div class="main-wrap">
     <div class="topbar"><span class="tb-title">Classes</span><div class="user-pill" id="topbarUser"></div></div>
     <div class="main-content">
       <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:13px;margin-bottom:20px">
-        <div><div class="pg-title">Classes</div><div class="pg-desc" id="desc">Loading…</div></div>
-        <button class="btn btn-gold" onclick="openAdd()">➕ Add Class</button>
+        <div><div class="pg-title">Classes</div><div class="pg-desc" id="desc">Loadingâ€¦</div></div>
+        <button class="btn btn-gold" onclick="openAdd()">âž• Add Class</button>
       </div>
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px" id="classGrid">
         <div class="stat-card" style="height:120px"></div>
@@ -42,10 +41,10 @@ async function load(){
   document.getElementById('classGrid').innerHTML = allClasses.map(c=>`
     <div class="stat-card" style="cursor:pointer" onclick="window.location='/frontend/dashboard/admin-dashboard/class_detail.html?id=${c.id}'">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:11px">
-        <span class="badge bg-b">${c.level_name||'—'}</span>
+        <span class="badge bg-b">${c.level_name||'â€”'}</span>
         <div style="display:flex;gap:4px">
-          <button class="btn-ic" onclick="editClass(${JSON.stringify(c).replace(/'/g,'&#39;')})" title="Edit">✏️</button>
-          <button class="btn-ic" onclick="delClass(${c.id},'${c.name}')" style="color:var(--redb)" title="Delete">🗑</button>
+          <button class="btn-ic" onclick="editClass(${JSON.stringify(c).replace(/'/g,'&#39;')})" title="Edit">âœï¸</button>
+          <button class="btn-ic" onclick="delClass(${c.id},'${c.name}')" style="color:var(--redb)" title="Delete">ðŸ—‘</button>
         </div>
       </div>
       <div style="font-family:var(--ff-d);font-size:20px;font-weight:700;color:var(--t0);margin-bottom:5px">${c.name}</div>
@@ -56,7 +55,7 @@ async function load(){
     </div>`).join('');
 }
 function openAdd(){
-  showModal(`<div class="modal-box"><div class="modal-hd"><span class="modal-title">Add Class</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+  showModal(`<div class="modal-box"><div class="modal-hd"><span class="modal-title">Add Class</span><button class="btn-ic" onclick="closeModal()">âœ•</button></div>
   <div class="modal-bd">
     <div class="form-grp"><label class="form-lbl">Class Name</label><input class="form-inp" id="nName" placeholder="e.g. JHS3"></div>
     <div class="form-grp"><label class="form-lbl">Level</label>
@@ -75,7 +74,7 @@ async function submitAdd(){
   catch(e){toast('Failed: '+e.message,'e');}
 }
 function editClass(c){
-  showModal(`<div class="modal-box"><div class="modal-hd"><span class="modal-title">Edit Class</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+  showModal(`<div class="modal-box"><div class="modal-hd"><span class="modal-title">Edit Class</span><button class="btn-ic" onclick="closeModal()">âœ•</button></div>
   <div class="modal-bd">
     <div class="form-grp"><label class="form-lbl">Class Name</label><input class="form-inp" id="eName" value="${c.name}"></div>
     <div class="form-grp" style="margin:0"><label class="form-lbl">Capacity</label><input class="form-inp" id="eCapacity" type="number" min="1" max="200" value="${c.capacity||30}"></div>
@@ -95,3 +94,4 @@ load();
 </script>
 </body>
 </html>
+

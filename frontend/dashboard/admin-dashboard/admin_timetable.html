@@ -1,8 +1,8 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
-  <title>SchoolERP — Timetable</title>
+  <title>SchoolERP â€” Timetable</title>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/frontend/dashboard/css/admin_dashboard.css">
   <style>
@@ -33,20 +33,19 @@
 </head>
 <body>
 <div class="app-shell">
-  <aside class="sidebar" id="sidebar"></aside>
   <div class="main-wrap">
     <div class="topbar">
       <span class="tb-title">Timetable</span>
       <span class="tb-date" id="todayDate"></span>
-      <button class="tb-btn" onclick="window.print()" title="Print">🖨</button>
+      <button class="tb-btn" onclick="window.print()" title="Print">ðŸ–¨</button>
       <div class="user-pill" id="topbarUser"></div>
     </div>
     <div class="main-content">
       <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:13px;margin-bottom:20px">
         <div><div class="pg-title">Class Timetable</div><div class="pg-desc">Weekly schedule management</div></div>
         <div style="display:flex;gap:8px">
-          <button class="btn btn-ghost" onclick="clearClass()">🗑 Clear Timetable</button>
-          <button class="btn btn-gold" onclick="autoFill()">✨ Auto-Fill</button>
+          <button class="btn btn-ghost" onclick="clearClass()">ðŸ—‘ Clear Timetable</button>
+          <button class="btn btn-gold" onclick="autoFill()">âœ¨ Auto-Fill</button>
         </div>
       </div>
 
@@ -55,7 +54,7 @@
         <div style="display:flex;align-items:center;gap:8px">
           <label style="font-size:12px;font-weight:600;color:var(--t2)">Class</label>
           <select class="fsel" id="classSelect" style="padding:8px 12px" onchange="loadTimetable()">
-            <option value="">Select class…</option>
+            <option value="">Select classâ€¦</option>
           </select>
         </div>
         <div class="tabs" style="margin:0">
@@ -84,16 +83,16 @@ document.getElementById('todayDate').textContent=new Date().toLocaleDateString('
 
 const DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday'];
 const PERIODS=[
-  {label:'P1',time:'7:00–7:40'},
-  {label:'P2',time:'7:40–8:20'},
-  {label:'P3',time:'8:20–9:00'},
-  {label:'Break',time:'9:00–9:20',isBreak:true},
-  {label:'P4',time:'9:20–10:00'},
-  {label:'P5',time:'10:00–10:40'},
-  {label:'P6',time:'10:40–11:20'},
-  {label:'Lunch',time:'11:20–12:00',isBreak:true},
-  {label:'P7',time:'12:00–12:40'},
-  {label:'P8',time:'12:40–1:20'},
+  {label:'P1',time:'7:00â€“7:40'},
+  {label:'P2',time:'7:40â€“8:20'},
+  {label:'P3',time:'8:20â€“9:00'},
+  {label:'Break',time:'9:00â€“9:20',isBreak:true},
+  {label:'P4',time:'9:20â€“10:00'},
+  {label:'P5',time:'10:00â€“10:40'},
+  {label:'P6',time:'10:40â€“11:20'},
+  {label:'Lunch',time:'11:20â€“12:00',isBreak:true},
+  {label:'P7',time:'12:00â€“12:40'},
+  {label:'P8',time:'12:40â€“1:20'},
 ];
 
 const SUBJ_COLORS={'Mathematics':'color-math','Math':'color-math','English':'color-eng','English Language':'color-eng','Integrated Science':'color-sci','Science':'color-sci','Social Studies':'color-soc','Physical Education':'color-phy','PE':'color-phy'};
@@ -146,8 +145,8 @@ function renderTimetable(){
             rows.push(`<div class="tt-cell has-entry" onclick="editCell('${day}','${period.label}','${key}')">
               <div class="entry-block ${getColor(entry.subject)}">
                 <div class="entry-subj">${entry.subject}</div>
-                <div class="entry-teacher">${entry.teacher||'—'}</div>
-                ${entry.room?`<div class="entry-room">📍 ${entry.room}</div>`:''}
+                <div class="entry-teacher">${entry.teacher||'â€”'}</div>
+                ${entry.room?`<div class="entry-room">ðŸ“ ${entry.room}</div>`:''}
               </div>
             </div>`);
           }else{
@@ -157,22 +156,22 @@ function renderTimetable(){
       }
     });
     document.getElementById('ttWrap').innerHTML=`
-      <div style="margin-bottom:10px;font-size:13px;color:var(--t2)">${cls?.name||''} · ${cls?.level_name||''} Weekly Timetable</div>
+      <div style="margin-bottom:10px;font-size:13px;color:var(--t2)">${cls?.name||''} Â· ${cls?.level_name||''} Weekly Timetable</div>
       <div class="tt-grid">${rows.join('')}</div>`;
   }else{
     // List view
     const entries=[];
     DAYS.forEach(day=>{PERIODS.filter(p=>!p.isBreak).forEach(p=>{const e=tt[`${day}_${p.label}`];if(e)entries.push({day,period:p.label,time:p.time,...e});});});
-    document.getElementById('ttWrap').innerHTML=`<div class="panel fu"><div class="panel-head"><div class="panel-title">${cls?.name||'—'} Timetable</div></div>
+    document.getElementById('ttWrap').innerHTML=`<div class="panel fu"><div class="panel-head"><div class="panel-title">${cls?.name||'â€”'} Timetable</div></div>
       <div class="dt-wrap"><table class="dt"><thead><tr><th>Day</th><th>Period</th><th>Time</th><th>Subject</th><th>Teacher</th><th>Room</th><th></th></tr></thead>
       <tbody>${entries.length?entries.map(e=>`<tr>
         <td style="font-weight:600;color:var(--t0)">${e.day}</td>
         <td><span class="badge bg-b">${e.period}</span></td>
         <td style="font-family:monospace;font-size:11.5px;color:var(--t2)">${e.time}</td>
         <td><span class="badge bg-v">${e.subject}</span></td>
-        <td style="font-size:12px">${e.teacher||'—'}</td>
-        <td style="font-size:12px;color:var(--t2)">${e.room||'—'}</td>
-        <td><button class="btn-ic" onclick="deleteEntry('${e.day}','${e.period}','${key}')" style="color:var(--redb)">🗑</button></td>
+        <td style="font-size:12px">${e.teacher||'â€”'}</td>
+        <td style="font-size:12px;color:var(--t2)">${e.room||'â€”'}</td>
+        <td><button class="btn-ic" onclick="deleteEntry('${e.day}','${e.period}','${key}')" style="color:var(--redb)">ðŸ—‘</button></td>
       </tr>`).join(''):'<tr><td colspan="7" style="text-align:center;padding:30px;color:var(--t3)">No timetable entries</td></tr>'}
       </tbody></table></div>
     </div>`;
@@ -187,16 +186,16 @@ function editCell(day,period,key){
   const tt=timetable[key]||{};
   const entry=tt[`${day}_${period}`]||{};
   showModal(`<div class="modal-box">
-    <div class="modal-hd"><span class="modal-title">${day} · ${period}</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+    <div class="modal-hd"><span class="modal-title">${day} Â· ${period}</span><button class="btn-ic" onclick="closeModal()">âœ•</button></div>
     <div class="modal-bd">
       <div class="form-grp"><label class="form-lbl">Subject</label>
         <select class="form-inp" id="eSubj" style="padding:10px 13px">
-          <option value="">— Select Subject —</option>
+          <option value="">â€” Select Subject â€”</option>
           ${subjects.map(s=>`<option value="${s.name}" ${s.name===entry.subject?'selected':''}>${s.name}</option>`).join('')}
         </select></div>
       <div class="form-grp"><label class="form-lbl">Teacher</label>
         <select class="form-inp" id="eTeach" style="padding:10px 13px">
-          <option value="">— Select Teacher —</option>
+          <option value="">â€” Select Teacher â€”</option>
           ${teachers.filter(t=>t.status==='active').map(t=>`<option value="${t.first_name+' '+t.last_name}" ${''+t.first_name+' '+t.last_name===entry.teacher?'selected':''}>${t.first_name} ${t.last_name}</option>`).join('')}
         </select></div>
       <div class="form-grp" style="margin:0"><label class="form-lbl">Room (optional)</label>
@@ -257,8 +256,11 @@ function saveTimetable(){
 }
 
 init().then(()=>{
-  document.getElementById('ttWrap').innerHTML='<div style="padding:40px;text-align:center;color:var(--t3)">← Select a class above to view or edit its timetable</div>';
+  document.getElementById('ttWrap').innerHTML='<div style="padding:40px;text-align:center;color:var(--t3)">â† Select a class above to view or edit its timetable</div>';
 });
 </script>
 </body>
 </html>
+
+
+

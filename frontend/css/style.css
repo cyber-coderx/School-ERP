@@ -11,6 +11,9 @@
     --dark-color: #343a40;
 }
 
+* { user-select: none; }
+input, textarea, select { user-select: text; }
+
 body {
     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
     background-color: #f5f5f5;

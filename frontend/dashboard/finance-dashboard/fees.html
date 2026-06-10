@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
@@ -8,9 +8,29 @@
 </head>
 <body>
 <div class="app-shell">
-  <aside class="sidebar" id="sidebar"></aside>
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+  <aside class="sidebar" id="sidebar">
+    <div class="sb-brand">
+      <div class="sb-mark">🎓</div>
+      <div><div class="sb-name">SchoolERP</div><div class="sb-role">Finance Portal</div></div>
+    </div>
+    <nav class="sb-nav">
+      <div class="nav-sec">Finance</div>
+      <a href="/frontend/dashboard/finance-dashboard/finance_dashboard.html" class="nav-item"><span class="nav-ic">📊</span><span style="flex:1">Dashboard</span></a>
+      <a href="/frontend/dashboard/finance-dashboard/fees.html" class="nav-item active"><span class="nav-ic">💳</span><span style="flex:1">Fee Collections</span></a>
+      <a href="/frontend/dashboard/finance-dashboard/payments.html" class="nav-item"><span class="nav-ic">💰</span><span style="flex:1">Payment Records</span></a>
+      <a href="/frontend/dashboard/finance-dashboard/expenses.html" class="nav-item"><span class="nav-ic">📉</span><span style="flex:1">Expenses</span></a>
+      <a href="/frontend/dashboard/finance-dashboard/reports.html" class="nav-item"><span class="nav-ic">🧮</span><span style="flex:1">Payroll</span></a>
+      <a href="/frontend/dashboard/finance-dashboard/invoice.html" class="nav-item"><span class="nav-ic">🧾</span><span style="flex:1">Invoice Generator</span></a>
+      <a href="/frontend/dashboard/finance-dashboard/budget.html" class="nav-item"><span class="nav-ic">📊</span><span style="flex:1">Budget Tracker</span></a>
+      <a href="/frontend/dashboard/finance-dashboard/discounts.html" class="nav-item"><span class="nav-ic">🎫</span><span style="flex:1">Discounts</span></a>
+    </nav>
+    <div class="sb-footer">
+      <div class="nav-item danger" onclick="logout()"><span class="nav-ic">🚪</span> Log Out</div>
+    </div>
+  </aside>
   <div class="main-wrap">
-    <div class="topbar"><span class="tb-title">Fee Collections</span><div class="user-pill" id="topbarUser"></div></div>
+    <div class="topbar"><div class="ham" id="hamBtn" onclick="toggleSidebar()"><span></span><span></span><span></span></div><span class="tb-title">Fee Collections</span><div class="user-pill" id="topbarUser"></div></div>
     <div class="main-content">
       <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:13px;margin-bottom:20px">
         <div><div class="pg-title">Fee Collections</div><div class="pg-desc" id="desc">Loading student balances…</div></div>
@@ -24,7 +44,7 @@
       <div class="panel fu">
         <div class="panel-head" style="flex-wrap:wrap;gap:10px">
           <div style="display:flex;gap:8px;flex-wrap:wrap;flex:1">
-            <div class="search"><span style="color:var(--t3);font-size:12px">🔍</span><input id="search" placeholder="Search student…" oninput="filterRows()"></div>
+            <div class="search"><span style="color:var(--t3);font-size:12px">🔍</span><input id="search" placeholder="Search student…" oninput="filterRows()"></div>
             <select class="fsel" id="classFilter" onchange="filterRows()"><option value="">All Classes</option></select>
             <select class="fsel" id="statusFilter" onchange="filterRows()"><option value="">All Status</option><option value="paid">Paid</option><option value="partial">Partial</option><option value="overdue">Overdue</option><option value="unpaid">Unpaid</option></select>
           </div>
@@ -165,3 +185,4 @@ load();
 </script>
 </body>
 </html>
+

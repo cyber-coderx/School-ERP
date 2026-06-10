@@ -1,20 +1,19 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
-  <title>SchoolERP — Staff Management</title>
+  <title>SchoolERP â€” Staff Management</title>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/frontend/dashboard/css/admin_dashboard.css">
 </head>
 <body>
 <div class="app-shell">
-  <aside class="sidebar" id="sidebar"></aside>
   <div class="main-wrap">
     <div class="topbar"><span class="tb-title">Staff Management</span><div class="user-pill" id="topbarUser"></div></div>
     <div class="main-content">
       <!-- Header -->
       <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:13px;margin-bottom:22px">
-        <div><div class="pg-title">Staff Management</div><div class="pg-desc">HR records for all school staff — teachers, admin, support, and more</div></div>
+        <div><div class="pg-title">Staff Management</div><div class="pg-desc">HR records for all school staff â€” teachers, admin, support, and more</div></div>
         <button class="btn btn-gold" onclick="openCreate()">+ Add Staff</button>
       </div>
 
@@ -23,11 +22,11 @@
 
       <!-- Tabs: Staff List | Attendance | Leave | Appraisals | Disciplinary -->
       <div style="display:flex;gap:4px;margin-bottom:14px;flex-wrap:wrap" id="tabBar">
-        <div class="tab active" onclick="setTab('staff',this)">👥 Staff List</div>
-        <div class="tab" onclick="setTab('attendance',this)">📅 Attendance</div>
-        <div class="tab" onclick="setTab('leave',this)">🏖 Leave</div>
-        <div class="tab" onclick="setTab('appraisals',this)">📊 Appraisals</div>
-        <div class="tab" onclick="setTab('disciplinary',this)">⚠️ Disciplinary</div>
+        <div class="tab active" onclick="setTab('staff',this)">ðŸ‘¥ Staff List</div>
+        <div class="tab" onclick="setTab('attendance',this)">ðŸ“… Attendance</div>
+        <div class="tab" onclick="setTab('leave',this)">ðŸ– Leave</div>
+        <div class="tab" onclick="setTab('appraisals',this)">ðŸ“Š Appraisals</div>
+        <div class="tab" onclick="setTab('disciplinary',this)">âš ï¸ Disciplinary</div>
       </div>
 
       <div id="tabContent"></div>
@@ -75,7 +74,7 @@ function setTab(tab, el){
 function renderStaffList(c){
   if(!allStaff.length){
     c.innerHTML=`<div class="panel fu"><div style="text-align:center;padding:40px;color:var(--t3)">
-      <div style="font-size:36px;margin-bottom:12px">👥</div>
+      <div style="font-size:36px;margin-bottom:12px">ðŸ‘¥</div>
       <div style="font-weight:600;margin-bottom:6px">No staff records yet</div>
       <p style="color:var(--t2);font-size:13px">Click "+ Add Staff" to create the first staff profile.</p>
     </div></div>`;return;
@@ -83,7 +82,7 @@ function renderStaffList(c){
   c.innerHTML=`<div class="panel fu">
     <div class="panel-head"><div class="panel-title">All Staff (${allStaff.length})</div>
     <div style="display:flex;gap:8px">
-      <input class="fsel" id="staffSearch" placeholder="Search name or ID…" oninput="filterStaff()" style="padding:7px 11px">
+      <input class="fsel" id="staffSearch" placeholder="Search name or IDâ€¦" oninput="filterStaff()" style="padding:7px 11px">
       <select class="fsel" id="catFilter" onchange="filterStaff()" style="padding:7px 11px">
         <option value="">All Categories</option>
         ${categories.map(cat=>`<option value="${cat.name}">${cat.name}</option>`).join('')}
@@ -100,17 +99,17 @@ function renderStaffRows(data){
   return data.map(s=>`<tr>
     <td><div style="display:flex;align-items:center;gap:10px">
       <div style="width:36px;height:36px;border-radius:50%;background:var(--violetdim);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:var(--violetb);flex-shrink:0">${(s.full_name||'?').charAt(0)}</div>
-      <div><div style="font-weight:600;font-size:13px;color:var(--t0)">${s.full_name||'—'}</div>
+      <div><div style="font-weight:600;font-size:13px;color:var(--t0)">${s.full_name||'â€”'}</div>
         <div style="font-size:11px;color:var(--t2);font-family:monospace">${s.staff_id||''}</div></div>
     </div></td>
-    <td><span class="badge" style="background:var(--bg3)">${s.category_name||s.category||'—'}</span></td>
-    <td style="font-size:12.5px">${s.job_title||'—'}</td>
-    <td><span class="badge ${s.contract_type==='Permanent'?'bg-g':s.contract_type==='Contract'?'bg-b':'bg-v'}">${s.contract_type||'—'}</span></td>
-    <td style="font-size:12px;font-family:monospace">${s.phone||'—'}</td>
-    <td style="font-size:12.5px;font-weight:600">${canSeeSalary ? 'GHS '+Number(s.basic_salary||s.salary||0).toLocaleString() : '—'}</td>
+    <td><span class="badge" style="background:var(--bg3)">${s.category_name||s.category||'â€”'}</span></td>
+    <td style="font-size:12.5px">${s.job_title||'â€”'}</td>
+    <td><span class="badge ${s.contract_type==='Permanent'?'bg-g':s.contract_type==='Contract'?'bg-b':'bg-v'}">${s.contract_type||'â€”'}</span></td>
+    <td style="font-size:12px;font-family:monospace">${s.phone||'â€”'}</td>
+    <td style="font-size:12.5px;font-weight:600">${canSeeSalary ? 'GHS '+Number(s.basic_salary||s.salary||0).toLocaleString() : 'â€”'}</td>
     <td><div style="display:flex;gap:4px">
       <button class="btn btn-ghost" style="font-size:11px" onclick="openProfile(${s.id})">Profile</button>
-      ${canSeeSalary ? `<button class="btn btn-ghost" style="font-size:11px" onclick="openSalaryModal(${s.id},'${(s.full_name||'').replace(/'/g,"\\'")}')">💰</button>` : ''}
+      ${canSeeSalary ? `<button class="btn btn-ghost" style="font-size:11px" onclick="openSalaryModal(${s.id},'${(s.full_name||'').replace(/'/g,"\\'")}')">ðŸ’°</button>` : ''}
     </div></td>
   </tr>`).join('') || '<tr><td colspan="7" style="text-align:center;padding:20px;color:var(--t3)">No staff found</td></tr>';
 }
@@ -135,7 +134,7 @@ async function renderAttendance(c){
         <button class="btn btn-gold" onclick="saveAttendance()">Save</button>
       </div>
     </div>
-    <div id="attBody" style="padding:12px">Loading…</div>
+    <div id="attBody" style="padding:12px">Loadingâ€¦</div>
   </div>`;
   await loadAttendance();
 }
@@ -149,7 +148,7 @@ async function loadAttendance(){
     const recMap={};records.forEach(r=>{recMap[r.staff_id]=r;});
     attBody.innerHTML=allStaff.length?`<table class="dt" style="width:100%"><thead><tr><th>Staff</th><th>Status</th><th>Clock In</th><th>Clock Out</th></tr></thead><tbody>
       ${allStaff.map(s=>{const r=recMap[s.id]||{};return`<tr>
-        <td style="font-weight:600">${s.full_name||'—'}</td>
+        <td style="font-weight:600">${s.full_name||'â€”'}</td>
         <td><select class="fsel" id="att_${s.id}" style="padding:5px 8px" onchange="">
           ${['Present','Absent','Late','On Leave','Holiday'].map(st=>`<option value="${st}" ${(r.status||'Present')===st?'selected':''}>${st}</option>`).join('')}
         </select></td>
@@ -181,14 +180,14 @@ async function renderLeave(c){
       </div>
       <div class="dt-wrap"><table class="dt"><thead><tr><th>Staff</th><th>Type</th><th>Dates</th><th>Days</th><th>Status</th><th></th></tr></thead>
       <tbody>${requests.length?requests.map(r=>`<tr>
-        <td style="font-weight:600">${r.full_name||'—'}</td>
+        <td style="font-weight:600">${r.full_name||'â€”'}</td>
         <td><span class="badge bg-b">${r.leave_type}</span></td>
-        <td style="font-size:12px">${fmtDate(r.start_date)} → ${fmtDate(r.end_date)}</td>
+        <td style="font-size:12px">${fmtDate(r.start_date)} â†’ ${fmtDate(r.end_date)}</td>
         <td style="text-align:center">${r.total_days}</td>
         <td><span class="badge ${r.status==='Approved'?'bg-g':r.status==='Rejected'?'bg-r':'bg-v'}">${r.status}</span></td>
         <td style="display:flex;gap:4px">
-          ${r.status==='Pending'?`<button class="btn btn-ghost" style="font-size:11px;color:var(--greenb)" onclick="approveLeave(${r.id})">✓ Approve</button>
-          <button class="btn btn-ghost" style="font-size:11px;color:var(--redb)" onclick="rejectLeave(${r.id})">✗ Reject</button>`:''}
+          ${r.status==='Pending'?`<button class="btn btn-ghost" style="font-size:11px;color:var(--greenb)" onclick="approveLeave(${r.id})">âœ“ Approve</button>
+          <button class="btn btn-ghost" style="font-size:11px;color:var(--redb)" onclick="rejectLeave(${r.id})">âœ— Reject</button>`:''}
         </td>
       </tr>`).join(''):'<tr><td colspan="6" style="text-align:center;padding:20px;color:var(--t3)">No leave requests</td></tr>'}</tbody>
       </table></div>
@@ -204,7 +203,7 @@ async function renderAppraisals(c){
     <div style="padding:14px 16px">
       <div style="display:flex;gap:10px;margin-bottom:14px">
         <select class="fsel" id="apprStaff" style="flex:1;padding:8px 11px" onchange="loadAppraisals()">
-          <option value="">Select staff member…</option>
+          <option value="">Select staff memberâ€¦</option>
           ${allStaff.map(s=>`<option value="${s.id}">${s.full_name}</option>`).join('')}
         </select>
       </div>
@@ -223,12 +222,12 @@ async function loadAppraisals(){
     list.innerHTML=appr.length?`<table class="dt" style="width:100%"><thead><tr><th>Period</th><th>Punctuality</th><th>Teamwork</th><th>Knowledge</th><th>Output</th><th>Overall</th><th>Rating</th></tr></thead><tbody>
       ${appr.map(a=>`<tr>
         <td style="font-weight:600">${a.appraisal_period}</td>
-        <td style="text-align:center">${a.punctuality_score||'—'}/10</td>
-        <td style="text-align:center">${a.teamwork_score||'—'}/10</td>
-        <td style="text-align:center">${a.job_knowledge_score||'—'}/10</td>
-        <td style="text-align:center">${a.output_quality_score||'—'}/10</td>
-        <td style="text-align:center;font-weight:700;color:var(--goldb)">${a.overall_score||'—'}</td>
-        <td><span class="badge ${a.rating==='Excellent'?'bg-g':a.rating==='Good'?'bg-b':'bg-v'}">${a.rating||'—'}</span></td>
+        <td style="text-align:center">${a.punctuality_score||'â€”'}/10</td>
+        <td style="text-align:center">${a.teamwork_score||'â€”'}/10</td>
+        <td style="text-align:center">${a.job_knowledge_score||'â€”'}/10</td>
+        <td style="text-align:center">${a.output_quality_score||'â€”'}/10</td>
+        <td style="text-align:center;font-weight:700;color:var(--goldb)">${a.overall_score||'â€”'}</td>
+        <td><span class="badge ${a.rating==='Excellent'?'bg-g':a.rating==='Good'?'bg-b':'bg-v'}">${a.rating||'â€”'}</span></td>
       </tr>`).join('')}
     </tbody></table>`:'<div style="text-align:center;padding:20px;color:var(--t3)">No appraisals for this staff member yet</div>';
   }catch(e){list.textContent='Failed to load';}
@@ -241,7 +240,7 @@ async function renderDisciplinary(c){
     <div style="padding:14px 16px">
       <div style="display:flex;gap:10px;margin-bottom:14px">
         <select class="fsel" id="discStaff" style="flex:1;padding:8px 11px" onchange="loadDisciplinary()">
-          <option value="">Select staff member…</option>
+          <option value="">Select staff memberâ€¦</option>
           ${allStaff.map(s=>`<option value="${s.id}">${s.full_name}</option>`).join('')}
         </select>
       </div>
@@ -260,17 +259,17 @@ async function loadDisciplinary(){
       ${recs.map(r=>`<tr>
         <td>${fmtDate(r.incident_date)}</td>
         <td style="font-weight:600">${r.incident_type}<div style="font-size:11px;color:var(--t2);margin-top:2px">${r.description?.slice(0,60)||''}</div></td>
-        <td><span class="badge bg-v">${r.action_taken||'—'}</span></td>
+        <td><span class="badge bg-v">${r.action_taken||'â€”'}</span></td>
         <td style="text-align:center;color:${r.suspension_days>0?'var(--redb)':'var(--t2)'}">${r.suspension_days||0}</td>
       </tr>`).join('')}
     </tbody></table>`:'<div style="text-align:center;padding:20px;color:var(--t3)">No disciplinary records</div>';
   }catch(e){list.textContent='Failed to load';}
 }
 
-// ── Modal openers ──────────────────────────────────────────────────────────────
+// â”€â”€ Modal openers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 function openCreate(){
   showModal(`<div class="modal-box">
-    <div class="modal-hd"><span class="modal-title">Add Staff Member</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+    <div class="modal-hd"><span class="modal-title">Add Staff Member</span><button class="btn-ic" onclick="closeModal()">âœ•</button></div>
     <div class="modal-bd">
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
         <div class="form-grp" style="margin:0;grid-column:1/-1"><label class="form-lbl">Full Name *</label><input class="form-inp" id="sfName" placeholder="Full legal name"></div>
@@ -310,16 +309,16 @@ function openProfile(id){
   const s=allStaff.find(x=>x.id===id);
   if(!s)return;
   showModal(`<div class="modal-box" style="max-width:520px">
-    <div class="modal-hd"><span class="modal-title">Staff Profile — ${s.full_name}</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+    <div class="modal-hd"><span class="modal-title">Staff Profile â€” ${s.full_name}</span><button class="btn-ic" onclick="closeModal()">âœ•</button></div>
     <div class="modal-bd">
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:13px">
-        ${[['Staff ID',s.staff_id],['Category',s.category_name||s.category],['Job Title',s.job_title],['Contract',s.contract_type],['Phone',s.phone],['Email',s.email||'—'],['Date Joined',fmtDate(s.date_joined)],['Bank',s.bank_name||'—'],['Account',s.bank_account_number||'—'],['Basic Salary','GHS '+Number(s.basic_salary||0).toLocaleString()]].map(([l,v])=>`<div><span style="color:var(--t2)">${l}:</span> <strong>${v||'—'}</strong></div>`).join('')}
+        ${[['Staff ID',s.staff_id],['Category',s.category_name||s.category],['Job Title',s.job_title],['Contract',s.contract_type],['Phone',s.phone],['Email',s.email||'â€”'],['Date Joined',fmtDate(s.date_joined)],['Bank',s.bank_name||'â€”'],['Account',s.bank_account_number||'â€”'],['Basic Salary','GHS '+Number(s.basic_salary||0).toLocaleString()]].map(([l,v])=>`<div><span style="color:var(--t2)">${l}:</span> <strong>${v||'â€”'}</strong></div>`).join('')}
       </div>
       <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--b0)">
         <div style="display:flex;gap:8px">
-          <button class="btn btn-ghost" style="font-size:11px" onclick="openLeaveHistory(${s.id})">🏖 Leave History</button>
-          <button class="btn btn-ghost" style="font-size:11px" onclick="openAppraisalHistory(${s.id})">📊 Appraisals</button>
-          <button class="btn btn-ghost" style="font-size:11px" onclick="openPaySlips(${s.id})">💰 Pay Slips</button>
+          <button class="btn btn-ghost" style="font-size:11px" onclick="openLeaveHistory(${s.id})">ðŸ– Leave History</button>
+          <button class="btn btn-ghost" style="font-size:11px" onclick="openAppraisalHistory(${s.id})">ðŸ“Š Appraisals</button>
+          <button class="btn btn-ghost" style="font-size:11px" onclick="openPaySlips(${s.id})">ðŸ’° Pay Slips</button>
         </div>
       </div>
     </div>
@@ -332,7 +331,7 @@ async function openSalaryModal(staffId, staffName){
     const [struct]=await Promise.all([_get('/api/payroll/salary-structure/'+staffId).catch(()=>null)]);
     const ss=struct||{};
     showModal(`<div class="modal-box">
-      <div class="modal-hd"><span class="modal-title">Salary Structure — ${staffName}</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+      <div class="modal-hd"><span class="modal-title">Salary Structure â€” ${staffName}</span><button class="btn-ic" onclick="closeModal()">âœ•</button></div>
       <div class="modal-bd">
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
           <div class="form-grp" style="margin:0"><label class="form-lbl">Basic Salary (GHS)</label><input class="form-inp" id="ssBasic" type="number" value="${ss.basic_salary||0}"></div>
@@ -346,7 +345,7 @@ async function openSalaryModal(staffId, staffName){
       <div class="modal-ft">
         <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
         <button class="btn btn-gold" onclick="saveSalaryStructure(${staffId})">Save Structure</button>
-        <button class="btn btn-gold" onclick="payNow(${staffId},'${staffName}')">💰 Pay Now</button>
+        <button class="btn btn-gold" onclick="payNow(${staffId},'${staffName}')">ðŸ’° Pay Now</button>
       </div>
     </div>`);
   }catch(e){toast('Failed: '+e.message,'e');}
@@ -366,18 +365,18 @@ async function payNow(staffId, staffName){
   const mth=prompt('Payment month (e.g. May 2026):',new Date().toLocaleString('en-GB',{month:'long',year:'numeric'}));
   if(!mth)return;
   try{
-    // Parse "May 2026" → {month:5, year:2026}
+    // Parse "May 2026" â†’ {month:5, year:2026}
     const mDate = new Date(mth + ' 1');
     const month = isNaN(mDate.getMonth()) ? new Date().getMonth()+1 : mDate.getMonth()+1;
     const year = isNaN(mDate.getFullYear()) ? new Date().getFullYear() : mDate.getFullYear();
     const r=await _post('/api/payroll/pay-salary/'+staffId,{month,year});
-    toast('Salary paid — Payslip: '+(r.payslip_number||'generated'),'s');
+    toast('Salary paid â€” Payslip: '+(r.payslip_number||'generated'),'s');
   }catch(e){toast('Failed: '+e.message,'e');}
 }
 
 function openLeaveRequest(){
   showModal(`<div class="modal-box">
-    <div class="modal-hd"><span class="modal-title">Submit Leave Request</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+    <div class="modal-hd"><span class="modal-title">Submit Leave Request</span><button class="btn-ic" onclick="closeModal()">âœ•</button></div>
     <div class="modal-bd">
       <div class="form-grp"><label class="form-lbl">Staff Member</label>
         <select class="form-inp" id="lrStaff" style="padding:10px 13px">
@@ -409,7 +408,7 @@ async function rejectLeave(id){const n=prompt('Reason for rejection:');if(!n)ret
 
 function openAppraisal(){
   showModal(`<div class="modal-box">
-    <div class="modal-hd"><span class="modal-title">New Appraisal</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+    <div class="modal-hd"><span class="modal-title">New Appraisal</span><button class="btn-ic" onclick="closeModal()">âœ•</button></div>
     <div class="modal-bd">
       <div class="form-grp"><label class="form-lbl">Staff Member</label>
         <select class="form-inp" id="apStaff" style="padding:10px 13px">
@@ -417,7 +416,7 @@ function openAppraisal(){
         </select></div>
       <div class="form-grp"><label class="form-lbl">Appraisal Period</label><input class="form-inp" id="apPeriod" placeholder="e.g. Term 3 2025/2026"></div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
-        ${[['Punctuality','apP1'],['Teamwork','apP2'],['Job Knowledge','apP3'],['Output Quality','apP4']].map(([l,id])=>`<div class="form-grp" style="margin:0"><label class="form-lbl">${l} (0–10)</label><input class="form-inp" id="${id}" type="number" min="0" max="10" placeholder="Score"></div>`).join('')}
+        ${[['Punctuality','apP1'],['Teamwork','apP2'],['Job Knowledge','apP3'],['Output Quality','apP4']].map(([l,id])=>`<div class="form-grp" style="margin:0"><label class="form-lbl">${l} (0â€“10)</label><input class="form-inp" id="${id}" type="number" min="0" max="10" placeholder="Score"></div>`).join('')}
       </div>
       <div class="form-grp"><label class="form-lbl">Comments</label><textarea class="form-inp" id="apComments" rows="2" style="resize:vertical"></textarea></div>
     </div>
@@ -428,13 +427,13 @@ function openAppraisal(){
 async function submitAppraisal(){
   const data={staff_id:document.getElementById('apStaff').value,appraisal_period:document.getElementById('apPeriod').value,punctuality_score:document.getElementById('apP1').value||null,teamwork_score:document.getElementById('apP2').value||null,job_knowledge_score:document.getElementById('apP3').value||null,output_quality_score:document.getElementById('apP4').value||null,comments:document.getElementById('apComments').value};
   if(!data.appraisal_period){toast('Period required','e');return;}
-  try{const r=await _post('/api/appraisals',data);closeModal();toast('Appraisal saved — '+r.rating,'s');}
+  try{const r=await _post('/api/appraisals',data);closeModal();toast('Appraisal saved â€” '+r.rating,'s');}
   catch(e){toast('Failed: '+e.message,'e');}
 }
 
 function openDisciplinary(){
   showModal(`<div class="modal-box">
-    <div class="modal-hd"><span class="modal-title">Log Disciplinary Incident</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+    <div class="modal-hd"><span class="modal-title">Log Disciplinary Incident</span><button class="btn-ic" onclick="closeModal()">âœ•</button></div>
     <div class="modal-bd">
       <div class="form-grp"><label class="form-lbl">Staff Member</label>
         <select class="form-inp" id="diStaff" style="padding:10px 13px">
@@ -447,7 +446,7 @@ function openDisciplinary(){
             <option>Lateness</option><option>Misconduct</option><option>Insubordination</option><option>Absenteeism</option><option>Other</option>
           </select></div>
       </div>
-      <div class="form-grp"><label class="form-lbl">Description *</label><textarea class="form-inp" id="diDesc" rows="3" style="resize:vertical" placeholder="Describe the incident in detail…"></textarea></div>
+      <div class="form-grp"><label class="form-lbl">Description *</label><textarea class="form-inp" id="diDesc" rows="3" style="resize:vertical" placeholder="Describe the incident in detailâ€¦"></textarea></div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
         <div class="form-grp" style="margin:0"><label class="form-lbl">Action Taken</label>
           <select class="form-inp" id="diAction" style="padding:10px 13px">
@@ -468,9 +467,9 @@ async function submitDisciplinary(){
 }
 
 // Helpers
-async function openLeaveHistory(staffId){closeModal();const r=await _get('/api/leave/staff/'+staffId).catch(()=>[]);showModal(`<div class="modal-box"><div class="modal-hd"><span class="modal-title">Leave History</span><button class="btn-ic" onclick="closeModal()">✕</button></div><div class="modal-bd">${r.length?r.map(lr=>`<div style="padding:8px 0;border-bottom:1px solid var(--b0)"><strong>${lr.leave_type}</strong> · ${fmtDate(lr.start_date)} – ${fmtDate(lr.end_date)} (${lr.total_days}d) <span class="badge ${lr.status==='Approved'?'bg-g':'bg-v'}">${lr.status}</span></div>`).join(''):'<div style="text-align:center;padding:20px;color:var(--t3)">No leave history</div>'}</div><div class="modal-ft"><button class="btn btn-ghost" onclick="closeModal()">Close</button></div></div>`);}
-async function openAppraisalHistory(staffId){closeModal();const r=await _get('/api/appraisals/staff/'+staffId).catch(()=>[]);showModal(`<div class="modal-box"><div class="modal-hd"><span class="modal-title">Appraisal History</span><button class="btn-ic" onclick="closeModal()">✕</button></div><div class="modal-bd">${r.length?r.map(a=>`<div style="padding:8px 0;border-bottom:1px solid var(--b0)"><strong>${a.appraisal_period}</strong> · Overall: <span style="color:var(--goldb);font-weight:700">${a.overall_score||'—'}</span> <span class="badge bg-g">${a.rating||'—'}</span></div>`).join(''):'<div style="text-align:center;padding:20px;color:var(--t3)">No appraisals</div>'}</div><div class="modal-ft"><button class="btn btn-ghost" onclick="closeModal()">Close</button></div></div>`);}
-async function openPaySlips(staffId){closeModal();const r=await _get('/api/payroll/history/'+staffId).catch(()=>[]);const mNames=['','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];showModal(`<div class="modal-box"><div class="modal-hd"><span class="modal-title">Pay Slips</span><button class="btn-ic" onclick="closeModal()">✕</button></div><div class="modal-bd">${r.length?r.map(p=>`<div style="padding:9px 0;border-bottom:1px solid var(--b0);display:flex;justify-content:space-between;align-items:center"><div><strong>${mNames[p.month]||p.month} ${p.year}</strong><div style="font-size:11px;color:var(--t2)">Basic: GHS ${Number(p.basic_salary||0).toLocaleString()} · Net: GHS ${Number(p.amount||p.net_salary||0).toLocaleString()}</div></div><span class="badge bg-g">Paid</span></div>`).join(''):'<div style="text-align:center;padding:20px;color:var(--t3)">No salary payments recorded yet</div>'}</div><div class="modal-ft"><button class="btn btn-ghost" onclick="closeModal()">Close</button></div></div>`);}
+async function openLeaveHistory(staffId){closeModal();const r=await _get('/api/leave/staff/'+staffId).catch(()=>[]);showModal(`<div class="modal-box"><div class="modal-hd"><span class="modal-title">Leave History</span><button class="btn-ic" onclick="closeModal()">âœ•</button></div><div class="modal-bd">${r.length?r.map(lr=>`<div style="padding:8px 0;border-bottom:1px solid var(--b0)"><strong>${lr.leave_type}</strong> Â· ${fmtDate(lr.start_date)} â€“ ${fmtDate(lr.end_date)} (${lr.total_days}d) <span class="badge ${lr.status==='Approved'?'bg-g':'bg-v'}">${lr.status}</span></div>`).join(''):'<div style="text-align:center;padding:20px;color:var(--t3)">No leave history</div>'}</div><div class="modal-ft"><button class="btn btn-ghost" onclick="closeModal()">Close</button></div></div>`);}
+async function openAppraisalHistory(staffId){closeModal();const r=await _get('/api/appraisals/staff/'+staffId).catch(()=>[]);showModal(`<div class="modal-box"><div class="modal-hd"><span class="modal-title">Appraisal History</span><button class="btn-ic" onclick="closeModal()">âœ•</button></div><div class="modal-bd">${r.length?r.map(a=>`<div style="padding:8px 0;border-bottom:1px solid var(--b0)"><strong>${a.appraisal_period}</strong> Â· Overall: <span style="color:var(--goldb);font-weight:700">${a.overall_score||'â€”'}</span> <span class="badge bg-g">${a.rating||'â€”'}</span></div>`).join(''):'<div style="text-align:center;padding:20px;color:var(--t3)">No appraisals</div>'}</div><div class="modal-ft"><button class="btn btn-ghost" onclick="closeModal()">Close</button></div></div>`);}
+async function openPaySlips(staffId){closeModal();const r=await _get('/api/payroll/history/'+staffId).catch(()=>[]);const mNames=['','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];showModal(`<div class="modal-box"><div class="modal-hd"><span class="modal-title">Pay Slips</span><button class="btn-ic" onclick="closeModal()">âœ•</button></div><div class="modal-bd">${r.length?r.map(p=>`<div style="padding:9px 0;border-bottom:1px solid var(--b0);display:flex;justify-content:space-between;align-items:center"><div><strong>${mNames[p.month]||p.month} ${p.year}</strong><div style="font-size:11px;color:var(--t2)">Basic: GHS ${Number(p.basic_salary||0).toLocaleString()} Â· Net: GHS ${Number(p.amount||p.net_salary||0).toLocaleString()}</div></div><span class="badge bg-g">Paid</span></div>`).join(''):'<div style="text-align:center;padding:20px;color:var(--t3)">No salary payments recorded yet</div>'}</div><div class="modal-ft"><button class="btn btn-ghost" onclick="closeModal()">Close</button></div></div>`);}
 
 // Patch helper
 if(!window._patch) window._patch=(p,d)=>fetch(p,{method:'PATCH',headers:{'Content-Type':'application/json','Authorization':'Bearer '+(localStorage.getItem('token')||'')},body:JSON.stringify(d)}).then(r=>r.json());
@@ -479,3 +478,4 @@ init();
 </script>
 </body>
 </html>
+

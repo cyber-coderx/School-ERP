@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
@@ -21,10 +21,10 @@
     </div>
     <div class="main-content">
       <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:13px;margin-bottom:20px">
-        <div><div class="pg-title">Payroll</div><div class="pg-desc" id="desc">Loading staff and salary data…</div></div>
+        <div><div class="pg-title">Payroll</div><div class="pg-desc" id="desc">Loading staff and salary dataâ€¦</div></div>
         <div style="display:flex;gap:8px">
-          <button class="btn btn-ghost" onclick="exportPayroll()">⬇ Export CSV</button>
-          <button class="btn btn-gold" onclick="runPayroll()">🧮 Process Payroll</button>
+          <button class="btn btn-ghost" onclick="exportPayroll()">â¬‡ Export CSV</button>
+          <button class="btn btn-gold" onclick="runPayroll()">💼 Process Payroll</button>
         </div>
       </div>
 
@@ -67,10 +67,10 @@ async function load(){
     const totalMembers=staff.length+teachers.length;
 
     document.getElementById('payStats').innerHTML=[
-      {lbl:'Total Staff',val:totalMembers,ic:'👥',col:'var(--blue)'},
-      {lbl:'Teaching Staff',val:teachers.length,ic:'🧑‍🏫',col:'var(--violet)'},
-      {lbl:'Non-Teaching',val:staff.length,ic:'🏢',col:'var(--green)'},
-      {lbl:'Monthly Payroll',val:ghs(grandTotal),ic:'💰',col:'var(--goldb)'},
+      {lbl:'Total Staff',val:totalMembers,ic:'ðŸ‘¥',col:'var(--blue)'},
+      {lbl:'Teaching Staff',val:teachers.length,ic:'ðŸ§‘â€ðŸ«',col:'var(--violet)'},
+      {lbl:'Non-Teaching',val:staff.length,ic:'ðŸ¢',col:'var(--green)'},
+      {lbl:'Monthly Payroll',val:ghs(grandTotal),ic:'ðŸ’°',col:'var(--goldb)'},
     ].map((s,i)=>`<div class="stat-card" style="animation-delay:${i*60}ms"><div class="stat-lbl">${s.lbl}<div class="stat-ic" style="background:${s.col}22;color:${s.col}">${s.ic}</div></div><div class="stat-val" style="font-size:${s.val.toString().length>8?'15px':'22px'}">${s.val}</div></div>`).join('');
 
     setTab(currentTab,document.querySelector('.tab.active'));
@@ -102,8 +102,8 @@ function setTab(tab,el){
           <td style="font-family:var(--ff-d);font-weight:700;color:var(--goldb);font-size:15px">${ghs(s.net_salary||s.salary||0)}</td>
           <td><span class="badge ${s.status==='active'?'bg-g':'bg-r'}">${s.status||'active'}</span></td>
           <td><div style="display:flex;gap:4px">
-            <button class="btn-ic" onclick='viewSlip(${JSON.stringify(s).replace(/'/g,"&#39;")})' title="Pay slip">📄</button>
-            <button class="btn-ic" onclick='editStaff(${JSON.stringify(s).replace(/'/g,"&#39;")})' title="Edit">✏️</button>
+            <button class="btn-ic" onclick='viewSlip(${JSON.stringify(s).replace(/'/g,"&#39;")})' title="Pay slip">ðŸ“„</button>
+            <button class="btn-ic" onclick='editStaff(${JSON.stringify(s).replace(/'/g,"&#39;")})' title="Edit">âœï¸</button>
           </div></td>
         </tr>`).join('')}</tbody>
       </table></div>
@@ -124,14 +124,14 @@ function setTab(tab,el){
           <td style="font-family:var(--ff-d);font-weight:700;color:var(--goldb);font-size:15px">${ghs(t.salary||2500)}</td>
           <td style="font-size:12px;color:var(--t2)">${fmtDate(t.hire_date)}</td>
           <td><span class="badge ${t.status==='active'?'bg-g':'bg-a'}">${t.status||'active'}</span></td>
-          <td><button class="btn-ic" onclick='viewTeacherSlip(${JSON.stringify(t).replace(/'/g,"&#39;")})' title="Pay slip">📄</button></td>
+          <td><button class="btn-ic" onclick='viewTeacherSlip(${JSON.stringify(t).replace(/'/g,"&#39;")})' title="Pay slip">ðŸ“„</button></td>
         </tr>`).join('')}</tbody>
       </table></div>
     </div>`;
 
   }else if(tab==='history'){
     if(!salaryPayments.length){
-      c.innerHTML=`<div class="panel fu" style="padding:60px;text-align:center"><div style="font-size:36px;margin-bottom:14px">📋</div><div style="font-family:var(--ff-d);font-size:18px;font-weight:700;color:var(--t0);margin-bottom:8px">No Payroll History</div><p style="color:var(--t2);font-size:13px;max-width:350px;margin:0 auto 18px">Process payroll to generate payment records for staff and teachers.</p><button class="btn btn-gold" onclick="runPayroll()">🧮 Process First Payroll</button></div>`;
+      c.innerHTML=`<div class="panel fu" style="padding:60px;text-align:center"><div style="font-size:36px;margin-bottom:14px">ðŸ“‹</div><div style="font-family:var(--ff-d);font-size:18px;font-weight:700;color:var(--t0);margin-bottom:8px">No Payroll History</div><p style="color:var(--t2);font-size:13px;max-width:350px;margin:0 auto 18px">Process payroll to generate payment records for staff and teachers.</p><button class="btn btn-gold" onclick="runPayroll()">💼 Process First Payroll</button></div>`;
     }else{
       c.innerHTML=`<div class="panel fu"><div class="panel-head"><div class="panel-title">Salary Payment History (${salaryPayments.length})</div></div>
       <div class="dt-wrap"><table class="dt"><thead><tr><th>Staff Member</th><th>Period</th><th>Amount</th><th>Method</th><th>Date</th><th>Status</th></tr></thead>
@@ -147,7 +147,7 @@ function viewSlip(s){
     <div class="modal-bd">
       <div style="background:var(--bg0);border:1px solid var(--b2);border-radius:10px;padding:20px;margin-bottom:14px">
         <div style="display:flex;align-items:center;gap:12px;margin-bottom:18px;padding-bottom:16px;border-bottom:1px solid var(--b1)">
-          <div style="width:36px;height:36px;background:linear-gradient(135deg,var(--gold),var(--goldb));border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--bg0)">🎓</div>
+          <div style="width:36px;height:36px;background:linear-gradient(135deg,var(--gold),var(--goldb));border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--bg0)">ðŸŽ“</div>
           <div><div style="font-family:var(--ff-d);font-size:15px;font-weight:700;color:var(--t0)">SchoolERP</div><div style="font-size:10.5px;color:var(--t3)">Official Pay Slip · ${month}</div></div>
         </div>
         <div style="margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--b1)">
@@ -254,3 +254,6 @@ load();
 </script>
 </body>
 </html>
+
+
+

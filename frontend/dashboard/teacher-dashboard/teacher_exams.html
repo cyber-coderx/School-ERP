@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
@@ -15,7 +15,7 @@
     <div class="main-content">
       <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:13px;margin-bottom:20px">
         <div><div class="pg-title">Enter Results</div><div class="pg-desc">Enter student exam scores for your classes</div></div>
-        <button class="btn btn-gold" onclick="saveResults()">💾 Submit Results</button>
+        <button class="btn btn-gold" onclick="saveResults()">ðŸ’¾ Submit Results</button>
       </div>
       <!-- Controls -->
       <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:11px;margin-bottom:18px">
@@ -101,8 +101,8 @@ async function loadGrid(){
     return `<tr>
       <td><div style="display:flex;align-items:center;gap:10px">${avEl(s.full_name||s.first_name+' '+s.last_name,'sm')}<span style="font-weight:600;color:var(--t0);font-size:13px">${s.full_name||s.first_name+' '+s.last_name}</span></div></td>
       <td style="font-family:monospace;font-size:11.5px;color:var(--t2)">${s.student_id}</td>
-      <td style="text-align:center"><input class="grade-inp" id="cs_${s.id}" type="number" min="0" max="40" placeholder="0–40" value="${cscore}" style="width:60px" oninput="updateTotal(${s.id})"></td>
-      <td style="text-align:center"><input class="grade-inp" id="es_${s.id}" type="number" min="0" max="60" placeholder="0–60" value="${escore}" style="width:60px" oninput="updateTotal(${s.id})"></td>
+      <td style="text-align:center"><input class="grade-inp" id="cs_${s.id}" type="number" min="0" max="40" placeholder="0â€“40" value="${cscore}" style="width:60px" oninput="updateTotal(${s.id})"></td>
+      <td style="text-align:center"><input class="grade-inp" id="es_${s.id}" type="number" min="0" max="60" placeholder="0â€“60" value="${escore}" style="width:60px" oninput="updateTotal(${s.id})"></td>
       <td style="text-align:center;font-family:var(--ff-d);font-weight:700;font-size:15px" id="tot_${s.id}">${cscore!==''&&escore!==''?Number(cscore)+Number(escore):'—'}</td>
       <td style="text-align:center"><span id="gr_${s.id}" class="badge ${gradeCls(grade)}">${grade||'—'}</span></td>
     </tr>`;
@@ -152,3 +152,7 @@ load();
 </script>
 </body>
 </html>
+
+
+
+

@@ -1,8 +1,8 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
-  <title>SchoolERP — Announcements</title>
+  <title>SchoolERP â€” Announcements</title>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/frontend/dashboard/css/admin_dashboard.css">
   <style>
@@ -13,7 +13,6 @@
 </head>
 <body>
 <div class="app-shell">
-  <aside class="sidebar" id="sidebar"></aside>
   <div class="main-wrap">
     <div class="topbar">
       <span class="tb-title">Announcements</span>
@@ -23,7 +22,7 @@
     <div class="main-content">
       <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:13px;margin-bottom:20px">
         <div><div class="pg-title">Announcements</div><div class="pg-desc">School-wide notices and communications</div></div>
-        <button class="btn btn-gold" onclick="openCreate()">📢 Post Announcement</button>
+        <button class="btn btn-gold" onclick="openCreate()">ðŸ“¢ Post Announcement</button>
       </div>
 
       <div class="tabs" id="filterTabs">
@@ -34,7 +33,7 @@
         <div class="tab" onclick="setFilter('staff',this)">Staff</div>
       </div>
 
-      <div id="annList"><div style="text-align:center;padding:40px;color:var(--t3)">Loading…</div></div>
+      <div id="annList"><div style="text-align:center;padding:40px;color:var(--t3)">Loadingâ€¦</div></div>
     </div>
   </div>
 </div>
@@ -73,27 +72,27 @@ function render() {
       <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:7px">
         <div>
           <div style="display:flex;align-items:center;gap:8px;margin-bottom:5px">
-            ${a.is_pinned?'<span style="color:var(--goldb);font-size:12px">📌</span>':''}
+            ${a.is_pinned?'<span style="color:var(--goldb);font-size:12px">ðŸ“Œ</span>':''}
             <div style="font-size:13.5px;font-weight:700;color:var(--t0)">${a.title}</div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             ${priBadge(a.priority)}
             <span class="badge bg-b">${a.category||'general'}</span>
-            <span style="font-size:11px;color:var(--t3)">📅 ${fmtDate(a.created_at)}</span>
-            <span style="font-size:11px;color:var(--t3)">👤 ${a.first_name||''} ${a.last_name||''}</span>
+            <span style="font-size:11px;color:var(--t3)">ðŸ“… ${fmtDate(a.created_at)}</span>
+            <span style="font-size:11px;color:var(--t3)">ðŸ‘¤ ${a.first_name||''} ${a.last_name||''}</span>
             <span class="badge ${a.status==='published'?'bg-g':'bg-a'}">${a.status||'published'}</span>
           </div>
         </div>
         <div style="display:flex;gap:5px;flex-shrink:0">
-          <button class="btn-ic" onclick="togglePin(${a.id},${a.is_pinned?0:1})" title="${a.is_pinned?'Unpin':'Pin'}">📌</button>
-          <button class="btn-ic" onclick='editAnn(${JSON.stringify(a).replace(/'/g,"&#39;")})' title="Edit">✏️</button>
-          <button class="btn-ic" onclick="delAnn(${a.id})" title="Delete" style="color:var(--redb)">🗑</button>
+          <button class="btn-ic" onclick="togglePin(${a.id},${a.is_pinned?0:1})" title="${a.is_pinned?'Unpin':'Pin'}">ðŸ“Œ</button>
+          <button class="btn-ic" onclick='editAnn(${JSON.stringify(a).replace(/'/g,"&#39;")})' title="Edit">âœï¸</button>
+          <button class="btn-ic" onclick="delAnn(${a.id})" title="Delete" style="color:var(--redb)">ðŸ—‘</button>
         </div>
       </div>
       <div style="font-size:12.5px;color:var(--t1);line-height:1.6">${a.description}</div>
       ${a.content?`<div style="font-size:12px;color:var(--t2);margin-top:6px;padding-top:6px;border-top:1px solid var(--b0)">${a.content}</div>`:''}
     </div>`).join('') :
-    `<div style="text-align:center;padding:60px;color:var(--t3)"><div style="font-size:32px;margin-bottom:12px">📭</div>No ${currentFilter} announcements</div>`;
+    `<div style="text-align:center;padding:60px;color:var(--t3)"><div style="font-size:32px;margin-bottom:12px">ðŸ“­</div>No ${currentFilter} announcements</div>`;
 }
 
 async function togglePin(id, pinVal) {
@@ -111,7 +110,7 @@ async function delAnn(id) {
 
 function openCreate() {
   showModal(`<div class="modal-box">
-    <div class="modal-hd"><span class="modal-title">Post Announcement</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+    <div class="modal-hd"><span class="modal-title">Post Announcement</span><button class="btn-ic" onclick="closeModal()">âœ•</button></div>
     <div class="modal-bd">
       <div class="form-grp"><label class="form-lbl">Title</label><input class="form-inp" id="nTitle" placeholder="Announcement title"></div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-bottom:15px">
@@ -125,11 +124,11 @@ function openCreate() {
           </select></div>
       </div>
       <div class="form-grp"><label class="form-lbl">Description</label><textarea class="form-inp" id="nDesc" rows="3" placeholder="Brief summary of the announcement" style="resize:vertical"></textarea></div>
-      <div class="form-grp" style="margin:0"><label class="form-lbl">Full Content (optional)</label><textarea class="form-inp" id="nContent" rows="3" placeholder="Additional details…" style="resize:vertical"></textarea></div>
+      <div class="form-grp" style="margin:0"><label class="form-lbl">Full Content (optional)</label><textarea class="form-inp" id="nContent" rows="3" placeholder="Additional detailsâ€¦" style="resize:vertical"></textarea></div>
     </div>
     <div class="modal-ft">
       <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
-      <button class="btn btn-gold" onclick="submitCreate()">📢 Post Now</button>
+      <button class="btn btn-gold" onclick="submitCreate()">ðŸ“¢ Post Now</button>
     </div>
   </div>`);
 }
@@ -145,7 +144,7 @@ async function submitCreate() {
 
 function editAnn(a) {
   showModal(`<div class="modal-box">
-    <div class="modal-hd"><span class="modal-title">Edit Announcement</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+    <div class="modal-hd"><span class="modal-title">Edit Announcement</span><button class="btn-ic" onclick="closeModal()">âœ•</button></div>
     <div class="modal-bd">
       <div class="form-grp"><label class="form-lbl">Title</label><input class="form-inp" id="eTitle" value="${a.title||''}"></div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-bottom:15px">
@@ -178,3 +177,6 @@ load();
 </script>
 </body>
 </html>
+
+
+

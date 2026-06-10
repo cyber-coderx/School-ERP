@@ -1,8 +1,8 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
-  <title>SchoolERP — Report Cards</title>
+  <title>SchoolERP â€” Report Cards</title>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/frontend/dashboard/css/admin_dashboard.css">
   <style>
@@ -35,20 +35,19 @@
 </head>
 <body>
 <div class="app-shell">
-  <aside class="sidebar" id="sidebar"></aside>
   <div class="main-wrap">
     <div class="topbar">
       <span class="tb-title">Report Cards</span>
-      <button class="tb-btn" onclick="window.print()" title="Print" id="printBtn" style="display:none">🖨</button>
+      <button class="tb-btn" onclick="window.print()" title="Print" id="printBtn" style="display:none">ðŸ–¨</button>
       <div class="user-pill" id="topbarUser"></div>
     </div>
     <div class="main-content">
       <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:13px;margin-bottom:22px">
         <div><div class="pg-title">Report Cards</div><div class="pg-desc">Generate printable academic report cards with class positions</div></div>
         <div style="display:flex;gap:8px">
-          <button class="btn btn-ghost" onclick="calculatePositions()" id="calcBtn" style="display:none">📊 Calculate Positions</button>
-          <button class="btn btn-ghost" onclick="previewPDF()" id="previewBtn" style="display:none">👁 PDF Preview</button>
-          <button class="btn btn-gold" onclick="window.print()" id="printBtn2" style="display:none">🖨 Print All</button>
+          <button class="btn btn-ghost" onclick="calculatePositions()" id="calcBtn" style="display:none">ðŸ“Š Calculate Positions</button>
+          <button class="btn btn-ghost" onclick="previewPDF()" id="previewBtn" style="display:none">ðŸ‘ PDF Preview</button>
+          <button class="btn btn-gold" onclick="window.print()" id="printBtn2" style="display:none">ðŸ–¨ Print All</button>
         </div>
       </div>
 
@@ -57,19 +56,19 @@
         <div class="panel-head"><div class="panel-title">Report Card Settings</div></div>
         <div style="padding:18px;display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:12px;align-items:end">
           <div><label class="form-lbl" style="font-size:10px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;display:block">Exam</label>
-            <select class="form-inp fsel" id="examSel" style="padding:10px 13px;width:100%"><option value="">Select exam…</option></select></div>
+            <select class="form-inp fsel" id="examSel" style="padding:10px 13px;width:100%"><option value="">Select examâ€¦</option></select></div>
           <div><label class="form-lbl" style="font-size:10px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;display:block">Class</label>
             <select class="form-inp fsel" id="classSel" style="padding:10px 13px;width:100%"><option value="">All classes</option></select></div>
           <div><label class="form-lbl" style="font-size:10px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;display:block">Student</label>
             <select class="form-inp fsel" id="studentSel" style="padding:10px 13px;width:100%"><option value="">All students</option></select></div>
-          <button class="btn btn-gold" onclick="generateCards()">Generate →</button>
+          <button class="btn btn-gold" onclick="generateCards()">Generate â†’</button>
         </div>
       </div>
 
       <!-- Student grid preview -->
       <div id="studentGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:11px">
         <div style="color:var(--t3);font-size:13px;padding:20px;grid-column:1/-1;text-align:center">
-          <div style="font-size:36px;margin-bottom:12px">📋</div>
+          <div style="font-size:36px;margin-bottom:12px">ðŸ“‹</div>
           Select an exam and click Generate to create report cards.
         </div>
       </div>
@@ -93,9 +92,9 @@ const gb={A:'bg-g',B:'bg-b',C:'bg-v',D:'bg-a',E:'bg-a',F:'bg-r'};
 async function init(){
   [exams,classes,students]=await Promise.all([_get('/api/results/exams'),_get('/api/classes'),_get('/api/students')]);
   const es=document.getElementById('examSel'),cs=document.getElementById('classSel'),ss=document.getElementById('studentSel');
-  exams.forEach(e=>{const o=document.createElement('option');o.value=e.id;o.textContent=e.name+' · '+e.term+' '+e.academic_year;es.appendChild(o);});
+  exams.forEach(e=>{const o=document.createElement('option');o.value=e.id;o.textContent=e.name+' Â· '+e.term+' '+e.academic_year;es.appendChild(o);});
   classes.forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=c.name+' ('+c.level_name+')';cs.appendChild(o);});
-  students.forEach(s=>{const o=document.createElement('option');o.value=s.id;o.textContent=s.first_name+' '+s.last_name+' — '+s.student_id;ss.appendChild(o);});
+  students.forEach(s=>{const o=document.createElement('option');o.value=s.id;o.textContent=s.first_name+' '+s.last_name+' â€” '+s.student_id;ss.appendChild(o);});
   // Preview grid
   document.getElementById('studentGrid').innerHTML=students.slice(0,12).map(s=>`
     <div style="background:var(--bg1);border:1px solid var(--b1);border-radius:13px;padding:14px;cursor:pointer;transition:all .2s" 
@@ -104,9 +103,9 @@ async function init(){
       <div style="display:flex;align-items:center;gap:9px;margin-bottom:7px">
         ${avEl(s.first_name+' '+s.last_name,'sm')}
         <div><div style="font-size:12.5px;font-weight:600;color:var(--t0)">${s.first_name} ${s.last_name}</div>
-        <div style="font-size:10.5px;color:var(--t2)">${s.class_name||'—'}</div></div>
+        <div style="font-size:10.5px;color:var(--t2)">${s.class_name||'â€”'}</div></div>
       </div>
-      <div style="font-size:11px;color:var(--goldb);font-weight:600">→ Generate Card</div>
+      <div style="font-size:11px;color:var(--goldb);font-weight:600">â†’ Generate Card</div>
     </div>`).join('');
 }
 
@@ -115,7 +114,7 @@ async function calculatePositions(){
   if(!eid){toast('Select an exam first','e');return;}
   try{
     const r=await _post('/api/results/calculate-positions/'+eid,{});
-    toast(`Positions calculated — ${r.count} records`,'s');
+    toast(`Positions calculated â€” ${r.count} records`,'s');
   }catch(e){toast('Failed: '+e.message,'e');}
 }
 
@@ -131,7 +130,7 @@ async function generateCards(filterSid){
   const exam=exams.find(e=>String(e.id)===String(eid));
   const classId=document.getElementById('classSel').value;
   const studentId=filterSid||document.getElementById('studentSel').value;
-  toast('Generating report cards…','i');
+  toast('Generating report cardsâ€¦','i');
   try{
     results=await _get(`/api/results/exam/${eid}`);
     let targetStudents=students;
@@ -174,7 +173,7 @@ async function generateCards(filterSid){
     document.getElementById('printBtn2').style.display='inline-flex';
     document.getElementById('calcBtn').style.display='inline-flex';
     document.getElementById('printArea').scrollIntoView({behavior:'smooth'});
-    toast(`${cards.length} report card${cards.length!==1?'s':''} generated · Scroll down to see them`,'s');
+    toast(`${cards.length} report card${cards.length!==1?'s':''} generated Â· Scroll down to see them`,'s');
   }catch(e){toast('Failed: '+e.message,'e');}
 }
 
@@ -192,10 +191,10 @@ function buildCard(student,exam,res,pos){
   const posLabel=pos?`${pos.position}${['st','nd','rd'][pos.position-1]||'th'} of ${pos.total}`:''
   return`<div class="report-card">
     <div class="rc-header">
-      <div class="rc-logo">🎓</div>
+      <div class="rc-logo">ðŸŽ“</div>
       <div style="flex:1">
         <div class="rc-school-name">SchoolERP Academy</div>
-        <div style="font-size:10.5px;color:#6b6b8a;text-transform:uppercase;letter-spacing:.06em">Excellence in Education · Accra, Ghana</div>
+        <div style="font-size:10.5px;color:#6b6b8a;text-transform:uppercase;letter-spacing:.06em">Excellence in Education Â· Accra, Ghana</div>
       </div>
       <div style="text-align:right;font-size:11px;color:#888">
         <div style="font-weight:700;color:#0d0d1a">${exam.academic_year}</div>
@@ -204,14 +203,14 @@ function buildCard(student,exam,res,pos){
     </div>
     <div class="rc-title">Student Academic Report Card</div>
     <div class="rc-student">
-      ${[['Student Name',student.first_name+' '+student.last_name],['Student ID',student.student_id],['Class',student.class_name||cls?.name||'—'],['Level',student.level_name||cls?.level_name||'—'],['Gender',student.gender?student.gender.charAt(0).toUpperCase()+student.gender.slice(1):'—'],['Exam Period',exam.name]].map(([k,v])=>`<div><div style="font-size:9px;color:#888;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:2px">${k}</div><div style="font-size:13px;color:#0d0d1a;font-weight:600">${v}</div></div>`).join('')}
+      ${[['Student Name',student.first_name+' '+student.last_name],['Student ID',student.student_id],['Class',student.class_name||cls?.name||'â€”'],['Level',student.level_name||cls?.level_name||'â€”'],['Gender',student.gender?student.gender.charAt(0).toUpperCase()+student.gender.slice(1):'â€”'],['Exam Period',exam.name]].map(([k,v])=>`<div><div style="font-size:9px;color:#888;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:2px">${k}</div><div style="font-size:13px;color:#0d0d1a;font-weight:600">${v}</div></div>`).join('')}
     </div>
     ${res.length?`<table class="rc-table">
       <thead><tr><th>Subject</th><th>Class Score (40)</th><th>Exam Score (60)</th><th>Total (100)</th><th>Grade</th><th>Remark</th></tr></thead>
       <tbody>${res.map(r=>{const g=r.grade||'F';return`<tr>
-        <td>${r.subject_name||'—'}</td>
-        <td style="text-align:center">—</td>
-        <td style="text-align:center">—</td>
+        <td>${r.subject_name||'â€”'}</td>
+        <td style="text-align:center">â€”</td>
+        <td style="text-align:center">â€”</td>
         <td style="text-align:center;font-weight:700;color:${Number(r.score)>=50?'#059669':'#dc2626'}">${r.score}</td>
         <td style="text-align:center;font-weight:700;color:${gc[g]||'#dc2626'}">${g}</td>
         <td style="font-size:11.5px;color:#666">${Number(r.score)>=80?'Excellent':Number(r.score)>=70?'Very Good':Number(r.score)>=60?'Good':Number(r.score)>=50?'Pass':'Fail'}</td>
@@ -220,7 +219,7 @@ function buildCard(student,exam,res,pos){
     <div class="rc-summary">
       <div class="rc-sum-box"><div class="rc-sum-val">${res.length}</div><div class="rc-sum-lbl">Subjects</div></div>
       <div class="rc-sum-box"><div class="rc-sum-val" style="color:${avg>=70?'#059669':avg>=50?'#d97706':'#dc2626'}">${avg}%</div><div class="rc-sum-lbl">Average</div></div>
-      <div class="rc-sum-box">${pos?`<div class="position-badge">${pos.position}</div><div class="rc-sum-lbl" style="margin-top:4px">of ${pos.total} students</div>`:`<div class="rc-sum-val">—</div><div class="rc-sum-lbl">Position</div>`}</div>
+      <div class="rc-sum-box">${pos?`<div class="position-badge">${pos.position}</div><div class="rc-sum-lbl" style="margin-top:4px">of ${pos.total} students</div>`:`<div class="rc-sum-val">â€”</div><div class="rc-sum-lbl">Position</div>`}</div>
     </div>
     <div class="rc-remarks">
       <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#c8922a;margin-bottom:4px">Class Teacher's Remarks</div>
@@ -235,7 +234,7 @@ function buildCard(student,exam,res,pos){
 }
 
 
-// PDF Preview modal (Section 11 — preview before download)
+// PDF Preview modal (Section 11 â€” preview before download)
 let _previewStudentId = null, _previewExamId = null;
 
 function previewPDF() {
@@ -246,18 +245,18 @@ function previewPDF() {
   _previewStudentId = sid; _previewExamId = eid;
   showModal(`<div class="modal-box" style="max-width:680px">
     <div class="modal-hd">
-      <span class="modal-title">📄 Report Card PDF Preview</span>
-      <button class="btn-ic" onclick="closeModal()">✕</button>
+      <span class="modal-title">ðŸ“„ Report Card PDF Preview</span>
+      <button class="btn-ic" onclick="closeModal()">âœ•</button>
     </div>
     <div class="modal-bd" style="padding:0">
       <iframe id="pdfPreviewFrame" src="/api/pdf/report-card/${sid}/${eid}" 
         style="width:100%;height:500px;border:none;border-radius:0 0 8px 8px"
-        onerror="document.getElementById('pdfPreviewFrame').outerHTML='<div style=\'padding:30px;text-align:center;color:var(--redb)\'>PDF preview failed — check server logs</div>'">
+        onerror="document.getElementById('pdfPreviewFrame').outerHTML='<div style=\'padding:30px;text-align:center;color:var(--redb)\'>PDF preview failed â€” check server logs</div>'">
       </iframe>
     </div>
     <div class="modal-ft">
-      <a href="/api/pdf/report-card/${sid}/${eid}" download class="btn btn-ghost">⬇ Download PDF</a>
-      <button class="btn btn-ghost" onclick="window.print()">🖨 Print HTML</button>
+      <a href="/api/pdf/report-card/${sid}/${eid}" download class="btn btn-ghost">â¬‡ Download PDF</a>
+      <button class="btn btn-ghost" onclick="window.print()">ðŸ–¨ Print HTML</button>
       <button class="btn btn-gold" onclick="closeModal()">Close</button>
     </div>
   </div>\`);
@@ -267,3 +266,6 @@ init();
 </script>
 </body>
 </html>
+
+
+

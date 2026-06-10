@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
@@ -56,7 +56,7 @@
         <div><div class="pg-title">Fee Invoice Generator</div><div class="pg-desc">Generate and print fee invoices for individual students</div></div>
         <div style="display:flex;gap:8px">
           <button class="btn btn-ghost" onclick="window.print()">🖨 Print</button>
-          <button class="btn btn-ghost" onclick="generateAll()">📋 Generate for All</button>
+          <button class="btn btn-ghost" onclick="generateAll()">ðŸ“‹ Generate for All</button>
         </div>
       </div>
 
@@ -67,7 +67,7 @@
           <div>
             <label class="form-lbl" style="font-size:10px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;display:block">Student</label>
             <select class="form-inp fsel" id="studentSel" style="padding:10px 13px;width:100%" onchange="generateInvoice()">
-              <option value="">Select student…</option>
+              <option value="">Select studentâ€¦</option>
             </select>
           </div>
           <div>
@@ -129,7 +129,7 @@ function generateInvoice(){
   const paid=allPayments.filter(p=>String(p.student_id)===sid&&p.term===term&&p.academic_year===year).reduce((a,p)=>a+Number(p.amount),0);
   const balance=total-paid;
   const status=balance<=0?'paid':paid===0?'unpaid':'partial';
-  const statusLabel={paid:'✓ PAID IN FULL',partial:'◑ PARTIAL PAYMENT',unpaid:'✗ PAYMENT PENDING'}[status];
+  const statusLabel={paid:'âœ“ PAID IN FULL',partial:'â—‘ PARTIAL PAYMENT',unpaid:'✗ PAYMENT PENDING'}[status];
 
   const invNo=`INV-${year.replace('-','')}-${String(student.id).padStart(4,'0')}`;
   const today=new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'long',year:'numeric'});
@@ -138,7 +138,7 @@ function generateInvoice(){
   document.getElementById('invoiceWrap').innerHTML=`<div class="inv" id="invPrint">
     <div class="inv-hd">
       <div class="inv-logo">
-        <div class="inv-mark">🎓</div>
+        <div class="inv-mark">ðŸŽ“</div>
         <div class="inv-school"><div class="inv-school-name">SchoolERP Academy</div><div class="inv-school-sub">Excellence in Education · Accra, Ghana</div></div>
       </div>
       <div class="inv-meta"><strong>${invNo}</strong>Issued: ${today}<br>Due: ${dueDate}</div>
@@ -171,10 +171,10 @@ function generateInvoice(){
       </table>
       ${paid>0?`<div style="background:#d1fae5;border:1px solid #a7f3d0;border-radius:8px;padding:12px 16px;display:flex;justify-content:space-between;margin-bottom:16px"><span style="font-size:13px;color:#065f46;font-weight:600">Amount Paid</span><span style="font-size:16px;font-weight:700;color:#065f46;font-family:'Fraunces',Georgia,serif">GHS ${paid.toLocaleString()}</span></div>`:''}
       ${balance>0?`<div style="background:#fee2e2;border:1px solid #fca5a5;border-radius:8px;padding:12px 16px;display:flex;justify-content:space-between;margin-bottom:16px"><span style="font-size:13px;color:#991b1b;font-weight:600">Balance Due</span><span style="font-size:16px;font-weight:700;color:#991b1b;font-family:'Fraunces',Georgia,serif">GHS ${balance.toLocaleString()}</span></div>`:
-      `<div style="background:#d1fae5;border:1px solid #a7f3d0;border-radius:8px;padding:12px 16px;text-align:center;margin-bottom:16px;font-size:13px;color:#065f46;font-weight:700">✓ No outstanding balance — Thank you!</div>`}
+      `<div style="background:#d1fae5;border:1px solid #a7f3d0;border-radius:8px;padding:12px 16px;text-align:center;margin-bottom:16px;font-size:13px;color:#065f46;font-weight:700">âœ“ No outstanding balance — Thank you!</div>`}
       <div style="background:#faf8f2;border:1px solid #e8e4d8;border-radius:8px;padding:14px 16px;font-size:12px;color:#444;margin-bottom:20px">
         <strong>Payment Methods:</strong> Cash · Mobile Money (MTN/Vodafone/AirtelTigo) · Bank Transfer<br>
-        <strong>Payment Office:</strong> Open Mon–Fri, 8:00 AM – 4:00 PM<br>
+        <strong>Payment Office:</strong> Open Monâ€“Fri, 8:00 AM â€“ 4:00 PM<br>
         <strong>Note:</strong> Please quote your Student ID when making payment. Keep this invoice as proof of billing.
       </div>
       <div class="inv-sig-row">
@@ -215,3 +215,6 @@ init();
 </script>
 </body>
 </html>
+
+
+

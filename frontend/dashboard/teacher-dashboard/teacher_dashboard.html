@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
@@ -51,12 +51,12 @@
       <!-- Quick actions -->
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:11px;margin-top:2px">
         <a href="/frontend/dashboard/teacher-dashboard/teacher_attendance.html" style="background:var(--bg1);border:1px solid var(--b1);border-radius:13px;padding:15px;cursor:pointer;transition:all .3s;text-decoration:none;display:block" onmouseover="this.style.borderColor='var(--goldb)'" onmouseout="this.style.borderColor='var(--b1)'">
-          <div style="font-size:20px;margin-bottom:8px">📅</div>
+          <div style="font-size:20px;margin-bottom:8px">📋</div>
           <div style="font-size:13px;font-weight:700;color:var(--t0);margin-bottom:3px">Mark Attendance</div>
           <div style="font-size:11.5px;color:var(--t2)">Record today's attendance</div>
         </a>
         <a href="/frontend/dashboard/teacher-dashboard/teacher_exams.html" style="background:var(--bg1);border:1px solid var(--b1);border-radius:13px;padding:15px;cursor:pointer;transition:all .3s;text-decoration:none;display:block" onmouseover="this.style.borderColor='var(--goldb)'" onmouseout="this.style.borderColor='var(--b1)'">
-          <div style="font-size:20px;margin-bottom:8px">📋</div>
+          <div style="font-size:20px;margin-bottom:8px">📝</div>
           <div style="font-size:13px;font-weight:700;color:var(--t0);margin-bottom:3px">Enter Results</div>
           <div style="font-size:11.5px;color:var(--t2)">Upload exam scores</div>
         </a>
@@ -77,7 +77,7 @@ renderSidebar('dashboard');
 document.getElementById('todayDate').textContent = new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
 const h = new Date().getHours();
 const user = getUser();
-document.getElementById('greeting').textContent = `${h<12?'Good morning':h<17?'Good afternoon':'Good evening'}, ${user?.first_name||'Teacher'} ${h<12?'☀️':h<17?'🌤️':'🌙'}`;
+document.getElementById('greeting').textContent = `${h<12?'Good morning':h<17?'Good afternoon':'Good evening'}, ${user?.first_name||'Teacher'} ${h<12?'☀️':h<17?'🌤️':'🌙'}`;
 
 async function load() {
   try {
@@ -88,7 +88,7 @@ async function load() {
       _get('/api/teachers/me/subjects').catch(()=>[]),
     ]);
 
-    document.getElementById('greetSub').textContent = `You have ${classes.length} class${classes.length!==1?'es':''} assigned · ${(me.subjects||'').split(',').filter(Boolean).length} subject${(me.subjects||'').split(',').filter(Boolean).length!==1?'s':''}`;
+    document.getElementById('greetSub').textContent = `You have ${classes.length} class${classes.length!==1?'es':''} assigned Â· ${(me.subjects||'').split(',').filter(Boolean).length} subject${(me.subjects||'').split(',').filter(Boolean).length!==1?'s':''}`;
 
     // Stats
     const totalStudents = classes.reduce((a,c)=>a+(Number(c.student_count)||0),0);
@@ -96,7 +96,7 @@ async function load() {
       {lbl:'My Classes',val:classes.length,ic:'📚',col:'var(--blue)'},
       {lbl:'Total Students',val:totalStudents,ic:'🎓',col:'var(--green)'},
       {lbl:'Subjects',val:(me.subjects||'').split(',').filter(Boolean).length||1,ic:'📖',col:'var(--violet)'},
-      {lbl:'School ID',val:me.teacher_id,ic:'🏷',col:'var(--goldb)'},
+      {lbl:'School ID',val:me.teacher_id,ic:'ðŸ·',col:'var(--goldb)'},
     ].map((s,i)=>`<div class="stat-card" style="animation-delay:${i*60}ms"><div class="stat-lbl">${s.lbl}<div class="stat-ic" style="background:${s.col}22;color:${s.col}">${s.ic}</div></div><div class="stat-val" style="font-size:${typeof s.val==='string'&&s.val.length>6?'16px':'26px'}">${s.val}</div></div>`).join('');
 
     // Classes
@@ -104,8 +104,8 @@ async function load() {
       <div style="display:flex;align-items:center;gap:12px;padding:11px 16px;border-bottom:1px solid var(--b0)">
         <div style="width:36px;height:36px;border-radius:8px;background:var(--violetdim);display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0">📚</div>
         <div style="flex:1"><div style="font-size:13px;font-weight:600;color:var(--t0)">${c.name}</div>
-        <div style="font-size:11px;color:var(--t2)">${c.level_name||'—'} · ${c.student_count||0} students</div></div>
-        <a href="/frontend/dashboard/teacher-dashboard/teacher_attendance.html" class="btn btn-ghost" style="font-size:11px">📅</a>
+        <div style="font-size:11px;color:var(--t2)">${c.level_name||'—'} Â· ${c.student_count||0} students</div></div>
+        <a href="/frontend/dashboard/teacher-dashboard/teacher_attendance.html" class="btn btn-ghost" style="font-size:11px">📋</a>
       </div>`).join('') : '<div style="padding:20px;text-align:center;color:var(--t3)">No classes assigned</div>';
 
     // Students (first class)
@@ -127,3 +127,5 @@ load();
 </script>
 </body>
 </html>
+
+

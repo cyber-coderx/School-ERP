@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
@@ -27,7 +27,26 @@
 </head>
 <body>
 <div class="app-shell">
-  <aside class="sidebar" id="sidebar"></aside>
+  <aside class="sidebar" id="sidebar">
+    <div class="sb-brand">
+      <div class="sb-mark">🎓</div>
+      <div><div class="sb-name">SchoolERP</div><div class="sb-role">Finance Portal</div></div>
+    </div>
+    <nav class="sb-nav">
+      <div class="nav-sec">Finance</div>
+      <a href="/frontend/dashboard/finance-dashboard/finance_dashboard.html" class="nav-item active"><span class="nav-ic">📊</span><span style="flex:1">Dashboard</span></a>
+      <a href="/frontend/dashboard/finance-dashboard/fees.html" class="nav-item"><span class="nav-ic">💳</span><span style="flex:1">Fee Collections</span></a>
+      <a href="/frontend/dashboard/finance-dashboard/payments.html" class="nav-item"><span class="nav-ic">💰</span><span style="flex:1">Payment Records</span></a>
+      <a href="/frontend/dashboard/finance-dashboard/expenses.html" class="nav-item"><span class="nav-ic">📉</span><span style="flex:1">Expenses</span></a>
+      <a href="/frontend/dashboard/finance-dashboard/reports.html" class="nav-item"><span class="nav-ic">🧮</span><span style="flex:1">Payroll</span></a>
+      <a href="/frontend/dashboard/finance-dashboard/invoice.html" class="nav-item"><span class="nav-ic">🧾</span><span style="flex:1">Invoice Generator</span></a>
+      <a href="/frontend/dashboard/finance-dashboard/budget.html" class="nav-item"><span class="nav-ic">📊</span><span style="flex:1">Budget Tracker</span></a>
+      <a href="/frontend/dashboard/finance-dashboard/discounts.html" class="nav-item"><span class="nav-ic">🎫</span><span style="flex:1">Discounts</span></a>
+    </nav>
+    <div class="sb-footer">
+      <div class="nav-item danger" onclick="logout()"><span class="nav-ic">🚪</span> Log Out</div>
+    </div>
+  </aside>
   <div class="main-wrap">
     <div class="topbar">
       <span class="tb-title">Finance Dashboard</span>
@@ -272,7 +291,7 @@ function setTab(tab,el){
       </div>
     </div>
     <div class="panel fu" style="animation-delay:80ms">
-      <div class="panel-head"><div class="panel-title">Recent Payments</div><a href="/frontend/dashboard/finance-dashboard/payments.html" class="btn btn-ghost" style="font-size:11px">View All →</a></div>
+      <div class="panel-head"><div class="panel-title">Recent Payments</div><a href="/frontend/dashboard/finance-dashboard/payments.html" class="btn btn-ghost" style="font-size:11px">View All â†’</a></div>
       <div class="dt-wrap"><table class="dt"><thead><tr><th>Student</th><th>Amount</th><th>Method</th><th>Term</th><th>Receipt</th><th>Date</th></tr></thead>
       <tbody>${payments.slice(0,8).map(p=>`<tr>
         <td><div style="font-weight:600;color:var(--t0);font-size:13px">${p.first_name} ${p.last_name}</div><div style="font-size:11px;color:var(--t2)">${p.student_code||''}</div></td>
@@ -384,3 +403,6 @@ load();
 </script>
 </body>
 </html>
+
+
+

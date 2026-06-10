@@ -8,7 +8,8 @@
 	--radius:10px;
 	--max-width:1200px;
 }
-*{box-sizing:border-box}
+*{box-sizing:border-box;user-select:none;}
+input,textarea,select{user-select:text;}
 html,body{height:100%}
 body{font-family:'Inter',system-ui,-apple-system,Segoe UI,Roboto,'Helvetica Neue',Arial;line-height:1.4;margin:0;background:var(--bg);color:#0f172a}
 header{background:linear-gradient(90deg,var(--primary),#1e40af);color:#fff;padding:12px 20px}

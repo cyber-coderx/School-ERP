@@ -1,25 +1,24 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
-  <title>SchoolERP — Subjects</title>
+  <title>SchoolERP â€” Subjects</title>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/frontend/dashboard/css/admin_dashboard.css">
 </head>
 <body>
 <div class="app-shell">
-  <aside class="sidebar" id="sidebar"></aside>
   <div class="main-wrap">
     <div class="topbar"><span class="tb-title">Subjects</span><div class="user-pill" id="topbarUser"></div></div>
     <div class="main-content">
       <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:13px;margin-bottom:20px">
-        <div><div class="pg-title">Subjects</div><div class="pg-desc" id="desc">Loading…</div></div>
-        <button class="btn btn-gold" onclick="openAdd()">➕ Add Subject</button>
+        <div><div class="pg-title">Subjects</div><div class="pg-desc" id="desc">Loadingâ€¦</div></div>
+        <button class="btn btn-gold" onclick="openAdd()">âž• Add Subject</button>
       </div>
       <div class="panel fu">
         <div class="dt-wrap"><table class="dt">
           <thead><tr><th>Subject</th><th>Code</th><th>Category</th><th>Description</th><th></th></tr></thead>
-          <tbody id="tbody"><tr><td colspan="5" style="text-align:center;padding:30px;color:var(--t3)">Loading…</td></tr></tbody>
+          <tbody id="tbody"><tr><td colspan="5" style="text-align:center;padding:30px;color:var(--t3)">Loadingâ€¦</td></tr></tbody>
         </table></div>
       </div>
     </div>
@@ -39,15 +38,15 @@ async function load(){
     <td style="font-weight:600;color:var(--t0)">${s.name}</td>
     <td><span style="font-family:monospace;font-size:11.5px;color:var(--goldb);background:var(--golddim);padding:2px 7px;border-radius:4px">${s.code}</span></td>
     <td><span class="badge ${s.category==='core'?'bg-g':'bg-v'}">${s.category||'core'}</span></td>
-    <td style="font-size:12px;color:var(--t2)">${s.description||'—'}</td>
+    <td style="font-size:12px;color:var(--t2)">${s.description||'â€”'}</td>
     <td><div style="display:flex;gap:4px">
-      <button class="btn-ic" onclick='editSubj(${JSON.stringify(s).replace(/'/g,"&#39;")})'>✏️</button>
-      <button class="btn-ic" onclick="delSubj(${s.id},'${s.name}')" style="color:var(--redb)">🗑</button>
+      <button class="btn-ic" onclick='editSubj(${JSON.stringify(s).replace(/'/g,"&#39;")})'>âœï¸</button>
+      <button class="btn-ic" onclick="delSubj(${s.id},'${s.name}')" style="color:var(--redb)">ðŸ—‘</button>
     </div></td>
   </tr>`).join('');
 }
 function openAdd(){
-  showModal(`<div class="modal-box"><div class="modal-hd"><span class="modal-title">Add Subject</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+  showModal(`<div class="modal-box"><div class="modal-hd"><span class="modal-title">Add Subject</span><button class="btn-ic" onclick="closeModal()">âœ•</button></div>
   <div class="modal-bd">
     <div class="form-grp"><label class="form-lbl">Subject Name</label><input class="form-inp" id="nName" placeholder="e.g. Mathematics"></div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:13px">
@@ -67,7 +66,7 @@ async function submitAdd(){
   catch(e){toast('Failed: '+e.message,'e');}
 }
 function editSubj(s){
-  showModal(`<div class="modal-box"><div class="modal-hd"><span class="modal-title">Edit Subject</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+  showModal(`<div class="modal-box"><div class="modal-hd"><span class="modal-title">Edit Subject</span><button class="btn-ic" onclick="closeModal()">âœ•</button></div>
   <div class="modal-bd">
     <div class="form-grp"><label class="form-lbl">Name</label><input class="form-inp" id="eName" value="${s.name}"></div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:13px">
@@ -92,3 +91,4 @@ load();
 </script>
 </body>
 </html>
+

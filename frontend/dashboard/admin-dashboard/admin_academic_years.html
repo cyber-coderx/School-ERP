@@ -1,24 +1,23 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
-  <title>SchoolERP — Academic Years & Terms</title>
+  <title>SchoolERP â€” Academic Years & Terms</title>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/frontend/dashboard/css/admin_dashboard.css">
 </head>
 <body>
 <div class="app-shell">
-  <aside class="sidebar" id="sidebar"></aside>
   <div class="main-wrap">
     <div class="topbar"><span class="tb-title">Academic Years & Terms</span><div class="user-pill" id="topbarUser"></div></div>
     <div class="main-content">
-      <div style="margin-bottom:20px"><div class="pg-title">Academic Years & Terms</div><div class="pg-desc">Manage academic calendar — only one academic year and one term can be active at a time</div></div>
+      <div style="margin-bottom:20px"><div class="pg-title">Academic Years & Terms</div><div class="pg-desc">Manage academic calendar â€” only one academic year and one term can be active at a time</div></div>
 
       <div class="g2">
         <!-- Academic Years -->
         <div class="panel fu">
           <div class="panel-head">
-            <div><div class="panel-title">Academic Years</div><div class="panel-sub" id="ayCount">Loading…</div></div>
+            <div><div class="panel-title">Academic Years</div><div class="panel-sub" id="ayCount">Loadingâ€¦</div></div>
             <button class="btn btn-gold" onclick="openCreateYear()">+ New Year</button>
           </div>
           <div id="yearsList" style="padding:8px 0"></div>
@@ -27,7 +26,7 @@
         <!-- Terms -->
         <div class="panel fu">
           <div class="panel-head">
-            <div><div class="panel-title">Terms / Semesters</div><div class="panel-sub" id="termsCount">Loading…</div></div>
+            <div><div class="panel-title">Terms / Semesters</div><div class="panel-sub" id="termsCount">Loadingâ€¦</div></div>
             <button class="btn btn-gold" onclick="openCreateTerm()">+ New Term</button>
           </div>
           <div id="termsList" style="padding:8px 0"></div>
@@ -57,7 +56,7 @@ function renderYears(){
     ? years.map(y=>`<div style="display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--b0)">
         <div style="flex:1">
           <div style="font-weight:700;color:var(--t0);font-size:13.5px">${y.name}</div>
-          <div style="font-size:11.5px;color:var(--t2)">${fmtDate(y.start_date)} → ${fmtDate(y.end_date)}</div>
+          <div style="font-size:11.5px;color:var(--t2)">${fmtDate(y.start_date)} â†’ ${fmtDate(y.end_date)}</div>
         </div>
         ${y.is_active ? '<span class="badge bg-g">Active</span>' : `<button class="btn btn-ghost" style="font-size:11px" onclick="activateYear(${y.id},'${y.name}')">Activate</button>`}
       </div>`).join('')
@@ -69,7 +68,7 @@ function renderTerms(){
     ? terms.map(t=>`<div style="display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--b0)">
         <div style="flex:1">
           <div style="font-weight:700;color:var(--t0);font-size:13.5px">${t.name} <span style="font-size:11px;color:var(--t3)">(${t.year_name||''})</span></div>
-          <div style="font-size:11.5px;color:var(--t2)">${fmtDate(t.start_date)} → ${fmtDate(t.end_date)}</div>
+          <div style="font-size:11.5px;color:var(--t2)">${fmtDate(t.start_date)} â†’ ${fmtDate(t.end_date)}</div>
         </div>
         ${t.is_active ? '<span class="badge bg-g">Active</span>' : `<button class="btn btn-ghost" style="font-size:11px" onclick="activateTerm(${t.id},'${t.name}')">Activate</button>`}
       </div>`).join('')
@@ -90,7 +89,7 @@ async function activateTerm(id, name){
 
 function openCreateYear(){
   showModal(`<div class="modal-box">
-    <div class="modal-hd"><span class="modal-title">New Academic Year</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+    <div class="modal-hd"><span class="modal-title">New Academic Year</span><button class="btn-ic" onclick="closeModal()">âœ•</button></div>
     <div class="modal-bd">
       <div class="form-grp"><label class="form-lbl">Name (e.g. 2026/2027)</label><input class="form-inp" id="ayName" placeholder="2026/2027"></div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
@@ -113,7 +112,7 @@ async function submitYear(){
 
 function openCreateTerm(){
   showModal(`<div class="modal-box">
-    <div class="modal-hd"><span class="modal-title">New Term</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+    <div class="modal-hd"><span class="modal-title">New Term</span><button class="btn-ic" onclick="closeModal()">âœ•</button></div>
     <div class="modal-bd">
       <div class="form-grp"><label class="form-lbl">Academic Year</label>
         <select class="form-inp" id="termYear" style="padding:10px 13px">
@@ -149,3 +148,4 @@ load();
 </script>
 </body>
 </html>
+

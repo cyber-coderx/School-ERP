@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
@@ -8,9 +8,29 @@
 </head>
 <body>
 <div class="app-shell">
-  <aside class="sidebar" id="sidebar"></aside>
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+  <aside class="sidebar" id="sidebar">
+    <div class="sb-brand">
+      <div class="sb-mark">🎓</div>
+      <div><div class="sb-name">SchoolERP</div><div class="sb-role">Finance Portal</div></div>
+    </div>
+    <nav class="sb-nav">
+      <div class="nav-sec">Finance</div>
+      <a href="/frontend/dashboard/finance-dashboard/finance_dashboard.html" class="nav-item"><span class="nav-ic">📊</span><span style="flex:1">Dashboard</span></a>
+      <a href="/frontend/dashboard/finance-dashboard/fees.html" class="nav-item"><span class="nav-ic">💳</span><span style="flex:1">Fee Collections</span></a>
+      <a href="/frontend/dashboard/finance-dashboard/payments.html" class="nav-item active"><span class="nav-ic">💰</span><span style="flex:1">Payment Records</span></a>
+      <a href="/frontend/dashboard/finance-dashboard/expenses.html" class="nav-item"><span class="nav-ic">📉</span><span style="flex:1">Expenses</span></a>
+      <a href="/frontend/dashboard/finance-dashboard/reports.html" class="nav-item"><span class="nav-ic">🧮</span><span style="flex:1">Payroll</span></a>
+      <a href="/frontend/dashboard/finance-dashboard/invoice.html" class="nav-item"><span class="nav-ic">🧾</span><span style="flex:1">Invoice Generator</span></a>
+      <a href="/frontend/dashboard/finance-dashboard/budget.html" class="nav-item"><span class="nav-ic">📊</span><span style="flex:1">Budget Tracker</span></a>
+      <a href="/frontend/dashboard/finance-dashboard/discounts.html" class="nav-item"><span class="nav-ic">🎫</span><span style="flex:1">Discounts</span></a>
+    </nav>
+    <div class="sb-footer">
+      <div class="nav-item danger" onclick="logout()"><span class="nav-ic">🚪</span> Log Out</div>
+    </div>
+  </aside>
   <div class="main-wrap">
-    <div class="topbar"><span class="tb-title">Payments</span><div class="user-pill" id="topbarUser"></div></div>
+    <div class="topbar"><div class="ham" id="hamBtn" onclick="toggleSidebar()"><span></span><span></span><span></span></div><span class="tb-title">Payments</span><div class="user-pill" id="topbarUser"></div></div>
     <div class="main-content">
       <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:13px;margin-bottom:20px">
         <div><div class="pg-title">Payment Records</div><div class="pg-desc" id="desc">Loading…</div></div>
@@ -86,10 +106,10 @@ function showReceiptModal(receipt) {
     + '<div style="background:' + (os>0 ? 'var(--reddim)' : 'var(--greendim)') + ';border-radius:8px;padding:10px 12px">'
     + '<div style="display:flex;justify-content:space-between;margin-bottom:3px;font-size:12.5px"><span style="color:var(--t2)">Balance before:</span><span>' + fa(receipt.balance_before) + '</span></div>'
     + '<div style="display:flex;justify-content:space-between;font-weight:700;font-size:13px;color:' + (os>0 ? 'var(--redb)' : 'var(--greenb)') + '">'
-    + '<span>' + (os>0 ? '⚠ Outstanding' : '✓ Fully Paid') + '</span><span>' + fa(os) + '</span></div></div>'
+    + '<span>' + (os>0 ? 'âš  Outstanding' : 'âœ“ Fully Paid') + '</span><span>' + fa(os) + '</span></div></div>'
     + '</div>'
     + '<div class="modal-ft"><button class="btn btn-ghost" onclick="closeModal()">Close</button>'
-    + '<a class="btn btn-gold" href="/api/pdf/receipt/' + (receipt.id||'1') + '" target="_blank" style="text-decoration:none">📄 PDF</a>'
+    + '<a class="btn btn-gold" href="/api/pdf/receipt/' + (receipt.id||'1') + '" target="_blank" style="text-decoration:none">ðŸ“„ PDF</a>'
     + '<button class="btn btn-gold" onclick="window.print()">🖨 Print</button></div>'
     + '</div>');
 }
@@ -145,7 +165,7 @@ async function submit(){
   const sid=document.getElementById('pStu').value,amt=document.getElementById('pAmt').value;
   if(!sid||!amt){toast('Student and amount required','e');return;}
   try{const r=await _post('/api/finance/payments',{student_id:Number(sid),amount:Number(amt),payment_method:document.getElementById('pMeth').value,term:document.getElementById('pTerm').value,academic_year:document.getElementById('pYear').value});DraftManager.clear('payment_'+sid);closeModal();toast('Payment recorded — '+r.receipt_number,'s');UndoBar.show('Payment GHS '+Number(amt).toLocaleString()+' recorded',()=>toast('Contact admin to reverse payments','i'),5000);
-        // §9 — Immediately open print receipt dialog
+        // Â§9 — Immediately open print receipt dialog
         if (r.receipt) showReceiptModal(r.receipt);
         await load();}
   catch(e){toast('Failed: '+e.message,'e');}
@@ -157,7 +177,7 @@ function printReceipt(p) {
     <div class="modal-bd">
       <div id="receiptBody" style="background:var(--bg0);border:1px solid var(--b2);border-radius:10px;padding:22px">
         <div style="display:flex;align-items:center;gap:12px;margin-bottom:18px;padding-bottom:14px;border-bottom:2px solid var(--goldb)">
-          <div style="width:38px;height:38px;background:linear-gradient(135deg,var(--gold),var(--goldb));border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--bg0)">🎓</div>
+          <div style="width:38px;height:38px;background:linear-gradient(135deg,var(--gold),var(--goldb));border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--bg0)">ðŸŽ“</div>
           <div>
             <div style="font-family:var(--ff-d);font-size:16px;font-weight:700;color:var(--t0)">SchoolERP Academy</div>
             <div style="font-size:10.5px;color:var(--t3)">Fee Payment Receipt</div>
@@ -200,3 +220,4 @@ load();
 </script>
 </body>
 </html>
+

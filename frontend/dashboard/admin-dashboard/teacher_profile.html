@@ -1,8 +1,8 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
-  <title>SchoolERP — Teacher Profile</title>
+  <title>SchoolERP â€” Teacher Profile</title>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/frontend/dashboard/css/admin_dashboard.css">
   <style>
@@ -22,13 +22,13 @@
   <div class="main-wrap">
     <div class="topbar">
       <span class="tb-title">Teacher Profile</span>
-      <a href="/frontend/dashboard/admin-dashboard/admin_teachers.html" class="btn btn-ghost" style="font-size:11px">← Back</a>
+      <a href="/frontend/dashboard/admin-dashboard/admin_teachers.html" class="btn btn-ghost" style="font-size:11px">â† Back</a>
       <div style="flex:1"></div>
       <div class="user-pill" id="topbarUser"></div>
     </div>
     <div class="main-content">
       <div id="profileHero" class="profile-hero">
-        <div style="text-align:center;color:var(--t3);padding:20px">Loading…</div>
+        <div style="text-align:center;color:var(--t3);padding:20px">Loadingâ€¦</div>
       </div>
 
       <div class="stats-grid" id="profileStats" style="grid-template-columns:repeat(4,1fr);margin-bottom:18px"></div>
@@ -75,25 +75,25 @@ async function load(){
       <div style="flex:1">
         <div style="font-family:var(--ff-d);font-size:24px;font-weight:700;color:var(--t0);margin-bottom:6px">${teacher.first_name} ${teacher.last_name}</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
-          <span class="badge bg-v">${teacher.specialization||'—'}</span>
+          <span class="badge bg-v">${teacher.specialization||'â€”'}</span>
           <span class="badge ${teacher.status==='active'?'bg-g':'bg-a'}">${teacher.status||'active'}</span>
           <span style="font-family:monospace;font-size:11.5px;color:var(--goldb);background:var(--golddim);padding:2px 8px;border-radius:4px">${teacher.teacher_id}</span>
         </div>
         <div style="display:flex;gap:16px;flex-wrap:wrap">
-          ${teacher.phone?`<span style="font-size:12.5px;color:var(--t2)">📞 ${teacher.phone}</span>`:''}
-          ${teacher.email?`<span style="font-size:12.5px;color:var(--t2)">✉️ ${teacher.email}</span>`:''}
-          <span style="font-size:12.5px;color:var(--t2)">📅 Hired: ${fmtDate(teacher.hire_date)}</span>
+          ${teacher.phone?`<span style="font-size:12.5px;color:var(--t2)">ðŸ“ž ${teacher.phone}</span>`:''}
+          ${teacher.email?`<span style="font-size:12.5px;color:var(--t2)">âœ‰ï¸ ${teacher.email}</span>`:''}
+          <span style="font-size:12.5px;color:var(--t2)">ðŸ“… Hired: ${fmtDate(teacher.hire_date)}</span>
         </div>
       </div>
       <div style="display:flex;gap:8px">
-        <button class="btn btn-ghost" style="font-size:11px" onclick='editTeacherModal(${JSON.stringify(teacher).replace(/'/g,"&#39;")})'>✏️ Edit</button>
+        <button class="btn btn-ghost" style="font-size:11px" onclick='editTeacherModal(${JSON.stringify(teacher).replace(/'/g,"&#39;")})'>âœï¸ Edit</button>
       </div>`;
 
     document.getElementById('profileStats').innerHTML=[
-      {lbl:'Teacher ID',val:teacher.teacher_id,ic:'🏷',col:'var(--blue)'},
-      {lbl:'Subjects',val:(teacher.subjects||'').split(',').filter(Boolean).length||teacherSubjects.length,ic:'📚',col:'var(--violet)'},
-      {lbl:'Qualification',val:teacher.qualification||'—',ic:'🎓',col:'var(--green)'},
-      {lbl:'Status',val:teacher.status||'active',ic:'✅',col:teacher.status==='active'?'var(--greenb)':'var(--amber)'},
+      {lbl:'Teacher ID',val:teacher.teacher_id,ic:'ðŸ·',col:'var(--blue)'},
+      {lbl:'Subjects',val:(teacher.subjects||'').split(',').filter(Boolean).length||teacherSubjects.length,ic:'ðŸ“š',col:'var(--violet)'},
+      {lbl:'Qualification',val:teacher.qualification||'â€”',ic:'ðŸŽ“',col:'var(--green)'},
+      {lbl:'Status',val:teacher.status||'active',ic:'âœ…',col:teacher.status==='active'?'var(--greenb)':'var(--amber)'},
     ].map((s,i)=>`<div class="stat-card" style="animation-delay:${i*60}ms"><div class="stat-lbl">${s.lbl}<div class="stat-ic" style="background:${s.col}22;color:${s.col}">${s.ic}</div></div><div class="stat-val" style="font-size:${String(s.val).length>10?'14px':'18px'};color:${s.col}">${s.val}</div></div>`).join('');
 
     setTab('info',document.querySelector('.tab.active'));
@@ -115,18 +115,18 @@ function renderInfo(c){
       <div class="panel-head"><div class="panel-title">Personal Information</div></div>
       <div class="info-grid">${[
         ['Teacher ID',teacher.teacher_id],['First Name',teacher.first_name],
-        ['Last Name',teacher.last_name],['Email',teacher.email||'—'],
-        ['Phone',teacher.phone||'—'],['Specialization',teacher.specialization||'—'],
-        ['Qualification',teacher.qualification||'—'],['Status',teacher.status||'active'],
-        ['Date of Birth',fmtDate(teacher.date_of_birth)],['Address',teacher.address||'—'],
-        ['Hire Date',fmtDate(teacher.hire_date)],['Salary',teacher.salary?ghs(teacher.salary):'—'],
+        ['Last Name',teacher.last_name],['Email',teacher.email||'â€”'],
+        ['Phone',teacher.phone||'â€”'],['Specialization',teacher.specialization||'â€”'],
+        ['Qualification',teacher.qualification||'â€”'],['Status',teacher.status||'active'],
+        ['Date of Birth',fmtDate(teacher.date_of_birth)],['Address',teacher.address||'â€”'],
+        ['Hire Date',fmtDate(teacher.hire_date)],['Salary',teacher.salary?ghs(teacher.salary):'â€”'],
       ].map(([k,v])=>`<div class="info-item"><div style="font-size:10px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px">${k}</div><div style="font-size:13px;color:var(--t0)">${v}</div></div>`).join('')}</div>
     </div>
     <div class="panel">
       <div class="panel-head"><div class="panel-title">Teaching Overview</div></div>
       <div style="padding:18px">
         <div style="margin-bottom:16px"><div style="font-size:11px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px">Subjects</div>
-          <div>${(teacher.subjects||'').split(',').filter(Boolean).map(s=>`<span class="subject-tag">📚 ${s.trim()}</span>`).join('')||'<span style="color:var(--t3);font-size:13px">No subjects assigned</span>'}</div>
+          <div>${(teacher.subjects||'').split(',').filter(Boolean).map(s=>`<span class="subject-tag">ðŸ“š ${s.trim()}</span>`).join('')||'<span style="color:var(--t3);font-size:13px">No subjects assigned</span>'}</div>
         </div>
         ${teacher.salary?`<div style="background:var(--golddim);border:1px solid var(--goldb);border-radius:9px;padding:13px 16px;margin-top:14px">
           <div style="font-size:10.5px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">Monthly Salary</div>
@@ -138,14 +138,14 @@ function renderInfo(c){
 }
 
 function renderClasses(c){
-  if(!teacherClasses.length){c.innerHTML='<div class="panel fu" style="padding:40px;text-align:center"><div style="font-size:32px;margin-bottom:12px">🏫</div><div style="color:var(--t2)">No classes assigned yet</div></div>';return;}
+  if(!teacherClasses.length){c.innerHTML='<div class="panel fu" style="padding:40px;text-align:center"><div style="font-size:32px;margin-bottom:12px">ðŸ«</div><div style="color:var(--t2)">No classes assigned yet</div></div>';return;}
   c.innerHTML=`<div class="panel fu">
     <div class="panel-head"><div class="panel-title">Assigned Classes (${teacherClasses.length})</div></div>
     <div style="padding:6px 16px 14px">
       ${teacherClasses.map(cls=>`<div class="class-row">
-        <div style="width:38px;height:38px;border-radius:9px;background:var(--violetdim);display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0">🏫</div>
-        <div style="flex:1"><div style="font-size:13.5px;font-weight:600;color:var(--t0)">${cls.name}</div><div style="font-size:11.5px;color:var(--t2)">${cls.level_name||'—'} · ${cls.student_count||0} students</div></div>
-        <a href="/frontend/dashboard/admin-dashboard/admin_attendance.html" class="btn btn-ghost" style="font-size:11px">View →</a>
+        <div style="width:38px;height:38px;border-radius:9px;background:var(--violetdim);display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0">ðŸ«</div>
+        <div style="flex:1"><div style="font-size:13.5px;font-weight:600;color:var(--t0)">${cls.name}</div><div style="font-size:11.5px;color:var(--t2)">${cls.level_name||'â€”'} Â· ${cls.student_count||0} students</div></div>
+        <a href="/frontend/dashboard/admin-dashboard/admin_attendance.html" class="btn btn-ghost" style="font-size:11px">View â†’</a>
       </div>`).join('')}
     </div>
   </div>`;
@@ -161,9 +161,9 @@ function renderSubjects(c){
     <div class="dt-wrap"><table class="dt">
       <thead><tr><th>Subject</th><th>Code</th><th>Category</th></tr></thead>
       <tbody>${subjects.map(s=>`<tr>
-        <td style="font-weight:600;color:var(--t0)">${s.name||s.subject_name||'—'}</td>
-        <td><span style="font-family:monospace;font-size:11.5px;color:var(--goldb);background:var(--golddim);padding:2px 7px;border-radius:4px">${s.code||'—'}</span></td>
-        <td><span class="badge ${s.category==='core'?'bg-g':'bg-v'}">${s.category||'—'}</span></td>
+        <td style="font-weight:600;color:var(--t0)">${s.name||s.subject_name||'â€”'}</td>
+        <td><span style="font-family:monospace;font-size:11.5px;color:var(--goldb);background:var(--golddim);padding:2px 7px;border-radius:4px">${s.code||'â€”'}</span></td>
+        <td><span class="badge ${s.category==='core'?'bg-g':'bg-v'}">${s.category||'â€”'}</span></td>
       </tr>`).join('')}
       </tbody>
     </table></div>
@@ -172,7 +172,7 @@ function renderSubjects(c){
 
 function editTeacherModal(t){
   showModal(`<div class="modal-box">
-    <div class="modal-hd"><span class="modal-title">Edit Teacher</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+    <div class="modal-hd"><span class="modal-title">Edit Teacher</span><button class="btn-ic" onclick="closeModal()">âœ•</button></div>
     <div class="modal-bd">
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:13px">
         <div class="form-grp" style="margin:0"><label class="form-lbl">First Name</label><input class="form-inp" id="ef" value="${t.first_name||''}"></div>
@@ -196,10 +196,10 @@ async function saveTeacher(id){
 
 function assignSubjectModal(){
   showModal(`<div class="modal-box" style="max-width:400px">
-    <div class="modal-hd"><span class="modal-title">Assign Subject</span><button class="btn-ic" onclick="closeModal()">✕</button></div>
+    <div class="modal-hd"><span class="modal-title">Assign Subject</span><button class="btn-ic" onclick="closeModal()">âœ•</button></div>
     <div class="modal-bd"><p style="font-size:13px;color:var(--t1);margin-bottom:16px">Use the teacher management page to assign subjects and classes to this teacher.</p>
     </div>
-    <div class="modal-ft"><a href="/frontend/dashboard/admin-dashboard/admin_teachers.html" class="btn btn-gold">Go to Teachers →</a></div>
+    <div class="modal-ft"><a href="/frontend/dashboard/admin-dashboard/admin_teachers.html" class="btn btn-gold">Go to Teachers â†’</a></div>
   </div>`);
 }
 
@@ -207,3 +207,6 @@ load();
 </script>
 </body>
 </html>
+
+
+

@@ -1,8 +1,8 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
-  <title>SchoolERP — Analytics</title>
+  <title>SchoolERP â€” Analytics</title>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/frontend/dashboard/css/admin_dashboard.css">
   <style>
@@ -24,12 +24,11 @@
 </head>
 <body>
 <div class="app-shell">
-  <aside class="sidebar" id="sidebar"></aside>
   <div class="main-wrap">
     <div class="topbar">
       <span class="tb-title">Analytics</span>
       <span class="tb-date" id="todayDate"></span>
-      <button class="tb-btn" onclick="loadAll()" title="Refresh">↻</button>
+      <button class="tb-btn" onclick="loadAll()" title="Refresh">â†»</button>
       <div class="user-pill" id="topbarUser"></div>
     </div>
     <div class="main-content">
@@ -51,11 +50,11 @@
       <!-- Chart row 1: Fee Collection + Grade Distribution -->
       <div class="chart-grid fu">
         <div class="chart-box">
-          <div class="chart-hd"><div><div style="font-size:13px;font-weight:700;color:var(--t0)">Fee Collection by Month</div><div style="font-size:11px;color:var(--t2)" id="feeChartSub">Loading…</div></div></div>
-          <div class="chart-bd" id="feeChart"><div style="color:var(--t3);text-align:center;padding:20px">Loading…</div></div>
+          <div class="chart-hd"><div><div style="font-size:13px;font-weight:700;color:var(--t0)">Fee Collection by Month</div><div style="font-size:11px;color:var(--t2)" id="feeChartSub">Loadingâ€¦</div></div></div>
+          <div class="chart-bd" id="feeChart"><div style="color:var(--t3);text-align:center;padding:20px">Loadingâ€¦</div></div>
         </div>
         <div class="chart-box">
-          <div class="chart-hd"><div><div style="font-size:13px;font-weight:700;color:var(--t0)">Grade Distribution</div><div style="font-size:11px;color:var(--t2)" id="gradeChartSub">All subjects · All classes</div></div></div>
+          <div class="chart-hd"><div><div style="font-size:13px;font-weight:700;color:var(--t0)">Grade Distribution</div><div style="font-size:11px;color:var(--t2)" id="gradeChartSub">All subjects Â· All classes</div></div></div>
           <div class="chart-bd" id="gradeChart"></div>
         </div>
       </div>
@@ -147,12 +146,12 @@ async function loadAll(){
 
     // KPI Grid
     document.getElementById('kpiGrid').innerHTML=[
-      {lbl:'Students',val:active.length,trend:'↑ enrolled',col:'var(--blue)',ic:'🎓'},
-      {lbl:'Teachers',val:teachers.filter(t=>t.status==='active').length,trend:'Active staff',col:'var(--violet)',ic:'🧑‍🏫'},
-      {lbl:'Fee Collected',val:ghs(totalCollected),trend:'All payments',col:'var(--greenb)',ic:'💰'},
-      {lbl:'Outstanding',val:ghs(finance?.outstanding_fees||0),trend:'Pending',col:'var(--redb)',ic:'⚠️'},
-      {lbl:'Avg Score',val:avgScore+'%',trend:'Last exam',col:avgScore>=70?'var(--greenb)':avgScore>=50?'var(--amber)':'var(--redb)',ic:'📊'},
-      {lbl:'Attendance',val:attRate+'%',trend:'This week',col:attRate>=90?'var(--greenb)':'var(--amber)',ic:'📅'},
+      {lbl:'Students',val:active.length,trend:'â†‘ enrolled',col:'var(--blue)',ic:'ðŸŽ“'},
+      {lbl:'Teachers',val:teachers.filter(t=>t.status==='active').length,trend:'Active staff',col:'var(--violet)',ic:'ðŸ§‘â€ðŸ«'},
+      {lbl:'Fee Collected',val:ghs(totalCollected),trend:'All payments',col:'var(--greenb)',ic:'ðŸ’°'},
+      {lbl:'Outstanding',val:ghs(finance?.outstanding_fees||0),trend:'Pending',col:'var(--redb)',ic:'âš ï¸'},
+      {lbl:'Avg Score',val:avgScore+'%',trend:'Last exam',col:avgScore>=70?'var(--greenb)':avgScore>=50?'var(--amber)':'var(--redb)',ic:'ðŸ“Š'},
+      {lbl:'Attendance',val:attRate+'%',trend:'This week',col:attRate>=90?'var(--greenb)':'var(--amber)',ic:'ðŸ“…'},
     ].map((k,i)=>`<div class="stat-card fu" style="animation-delay:${i*50}ms"><div class="stat-lbl">${k.lbl}<div class="stat-ic" style="background:${k.col}22;color:${k.col}">${k.ic}</div></div><div class="metric-big" style="color:${k.col};margin:8px 0">${k.val}</div><div style="font-size:11.5px;color:var(--t3)">${k.trend}</div></div>`).join('');
 
     // Fee collection line chart
@@ -170,7 +169,7 @@ async function loadAll(){
       results.forEach(r=>{if(gc[r.grade]!==undefined)gc[r.grade]++;});
       const gcol={A:'var(--greenb)',B:'var(--blueb)',C:'var(--violetb)',D:'var(--amber)',E:'var(--amber)',F:'var(--redb)'};
       const maxG=Math.max(...Object.values(gc));
-      document.getElementById('gradeChartSub').textContent=`${results.length} results · Avg: ${avgScore}%`;
+      document.getElementById('gradeChartSub').textContent=`${results.length} results Â· Avg: ${avgScore}%`;
       document.getElementById('gradeChart').innerHTML=`
         <div style="display:flex;align-items:flex-end;gap:6px;height:100px;margin-bottom:10px">
           ${Object.entries(gc).map(([g,c])=>{const h=maxG?Math.round(c/maxG*90):0;return`<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px">
@@ -212,7 +211,7 @@ async function loadAll(){
     });
     const fsTotal=students.length||1;
     const paidPct=Math.round(feeStatuses.paid/fsTotal*100);
-    document.getElementById('feeStatusSub').textContent=`${paidPct}% collection rate · ${students.length} students`;
+    document.getElementById('feeStatusSub').textContent=`${paidPct}% collection rate Â· ${students.length} students`;
     document.getElementById('feeStatusChart').innerHTML=`
       <div style="display:flex;align-items:center;gap:20px;flex-wrap:wrap">
         <div style="position:relative;width:100px;height:100px;flex-shrink:0">
@@ -242,19 +241,19 @@ async function loadAll(){
 
     // Insights
     const insights=[];
-    if(feeStatuses.unpaid>5)insights.push({ic:'⚠️',col:'var(--redb)',text:`${feeStatuses.unpaid} students have not made any fee payments this term.`,action:'View fee collections',href:'/frontend/dashboard/finance-dashboard/fees.html'});
-    if(paidPct>=80)insights.push({ic:'✅',col:'var(--greenb)',text:`Strong collection rate of ${paidPct}% — ${feeStatuses.paid} students fully paid.`});
-    if(avgScore>0&&avgScore<50)insights.push({ic:'📉',col:'var(--redb)',text:`Average exam score of ${avgScore}% is below passing. Consider review sessions.`});
-    if(avgScore>=70)insights.push({ic:'🏆',col:'var(--greenb)',text:`Excellent academic performance — average score of ${avgScore}% across all subjects.`});
-    if(teachers.length<classes.length)insights.push({ic:'🧑‍🏫',col:'var(--amber)',text:`${classes.length} classes but only ${teachers.length} teachers assigned. Consider hiring.`});
+    if(feeStatuses.unpaid>5)insights.push({ic:'âš ï¸',col:'var(--redb)',text:`${feeStatuses.unpaid} students have not made any fee payments this term.`,action:'View fee collections',href:'/frontend/dashboard/finance-dashboard/fees.html'});
+    if(paidPct>=80)insights.push({ic:'âœ…',col:'var(--greenb)',text:`Strong collection rate of ${paidPct}% â€” ${feeStatuses.paid} students fully paid.`});
+    if(avgScore>0&&avgScore<50)insights.push({ic:'ðŸ“‰',col:'var(--redb)',text:`Average exam score of ${avgScore}% is below passing. Consider review sessions.`});
+    if(avgScore>=70)insights.push({ic:'ðŸ†',col:'var(--greenb)',text:`Excellent academic performance â€” average score of ${avgScore}% across all subjects.`});
+    if(teachers.length<classes.length)insights.push({ic:'ðŸ§‘â€ðŸ«',col:'var(--amber)',text:`${classes.length} classes but only ${teachers.length} teachers assigned. Consider hiring.`});
     const overloadedClasses=classes.filter(c=>Number(c.student_count)>Number(c.capacity||30));
-    if(overloadedClasses.length)insights.push({ic:'🏫',col:'var(--amber)',text:`${overloadedClasses.length} class${overloadedClasses.length>1?'es are':'is'} over capacity: ${overloadedClasses.map(c=>c.name).join(', ')}`});
-    insights.push({ic:'📊',col:'var(--blue)',text:`System is running with ${students.length} students, ${teachers.length} teachers across ${classes.length} classes.`});
+    if(overloadedClasses.length)insights.push({ic:'ðŸ«',col:'var(--amber)',text:`${overloadedClasses.length} class${overloadedClasses.length>1?'es are':'is'} over capacity: ${overloadedClasses.map(c=>c.name).join(', ')}`});
+    insights.push({ic:'ðŸ“Š',col:'var(--blue)',text:`System is running with ${students.length} students, ${teachers.length} teachers across ${classes.length} classes.`});
 
     document.getElementById('insightsPanel').innerHTML=insights.map(ins=>`<div style="display:flex;align-items:flex-start;gap:12px;padding:12px 0;border-bottom:1px solid var(--b0)">
       <div style="width:34px;height:34px;border-radius:8px;background:${ins.col}22;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0">${ins.ic}</div>
       <div style="flex:1;padding-top:3px"><div style="font-size:13px;color:var(--t0);line-height:1.5">${ins.text}</div>
-      ${ins.action?`<a href="${ins.href}" style="font-size:11.5px;color:var(--goldb);text-decoration:none;font-weight:600">${ins.action} →</a>`:''}</div>
+      ${ins.action?`<a href="${ins.href}" style="font-size:11.5px;color:var(--goldb);text-decoration:none;font-weight:600">${ins.action} â†’</a>`:''}</div>
     </div>`).join('');
   }catch(e){toast('Analytics error: '+e.message,'e');}
 }
@@ -262,3 +261,6 @@ loadAll();
 </script>
 </body>
 </html>
+
+
+

@@ -73,6 +73,8 @@ function renderSidebar(active) {
     ]},
     { sec: 'Finance & HR', items: [
       { id: 'finance', ic: '💰', label: 'Finance', href: '/frontend/dashboard/finance-dashboard/finance_dashboard.html' },
+      { id: 'fees', ic: '💳', label: 'Fee Collections', href: '/frontend/dashboard/finance-dashboard/fees.html' },
+      { id: 'payments', ic: '💰', label: 'Payment Records', href: '/frontend/dashboard/finance-dashboard/payments.html' },
       { id: 'payroll', ic: '🧮', label: 'Payroll', href: '/frontend/dashboard/finance-dashboard/reports.html' },
       { id: 'invoice', ic: '🧾', label: 'Invoice Generator', href: '/frontend/dashboard/finance-dashboard/invoice.html' },
       { id: 'budget', ic: '📊', label: 'Budget Tracker', href: '/frontend/dashboard/finance-dashboard/budget.html' },
@@ -103,7 +105,7 @@ function renderSidebar(active) {
     { sec: 'Finance', items: [
       { id: 'dashboard', ic: '📊', label: 'Dashboard', href: '/frontend/dashboard/finance-dashboard/finance_dashboard.html' },
       { id: 'fees', ic: '💳', label: 'Fee Collections', href: '/frontend/dashboard/finance-dashboard/fees.html' },
-      { id: 'payments', ic: '💰', label: 'Payments', href: '/frontend/dashboard/finance-dashboard/payments.html' },
+      { id: 'payments', ic: '💰', label: 'Payment Records', href: '/frontend/dashboard/finance-dashboard/payments.html' },
       { id: 'expenses', ic: '📉', label: 'Expenses', href: '/frontend/dashboard/finance-dashboard/expenses.html' },
       { id: 'payroll', ic: '🧮', label: 'Payroll', href: '/frontend/dashboard/finance-dashboard/reports.html' },
       { id: 'invoice', ic: '🧾', label: 'Invoice Generator', href: '/frontend/dashboard/finance-dashboard/invoice.html' },

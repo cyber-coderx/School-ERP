@@ -1,8 +1,8 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
-  <title>SchoolERP — Import Students</title>
+  <title>SchoolERP â€” Import Students</title>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/frontend/dashboard/css/admin_dashboard.css">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -20,11 +20,10 @@
 </head>
 <body>
 <div class="app-shell">
-  <aside class="sidebar" id="sidebar"></aside>
   <div class="main-wrap">
     <div class="topbar">
       <span class="tb-title">Import Students</span>
-      <a href="/frontend/dashboard/admin-dashboard/admin_students.html" class="btn btn-ghost" style="font-size:11px">← Back to Students</a>
+      <a href="/frontend/dashboard/admin-dashboard/admin_students.html" class="btn btn-ghost" style="font-size:11px">â† Back to Students</a>
       <div style="flex:1"></div>
       <div class="user-pill" id="topbarUser"></div>
     </div>
@@ -47,16 +46,16 @@
           <div class="panel-head"><div class="panel-title">Upload CSV File</div></div>
           <div style="padding:20px">
             <div class="drop-zone" id="dropZone" onclick="document.getElementById('csvFile').click()">
-              <div style="font-size:32px;margin-bottom:12px">📂</div>
+              <div style="font-size:32px;margin-bottom:12px">ðŸ“‚</div>
               <div style="font-size:14px;font-weight:600;color:var(--t0);margin-bottom:6px">Drop CSV file here or click to browse</div>
-              <div style="font-size:12.5px;color:var(--t2)">Supports .xlsx, .xls, .csv files · Max 1000 students per import</div>
+              <div style="font-size:12.5px;color:var(--t2)">Supports .xlsx, .xls, .csv files Â· Max 1000 students per import</div>
               <input type="file" id="csvFile" accept=".xlsx,.xls,.csv" style="display:none" onchange="handleFile(this.files[0])">
             </div>
             <div style="margin:20px 0;display:flex;align-items:center;gap:10px;color:var(--t3);font-size:12px"><div style="flex:1;height:1px;background:var(--b1)"></div>or paste CSV data<div style="flex:1;height:1px;background:var(--b1)"></div></div>
             <textarea id="csvPaste" class="form-inp" rows="5" placeholder="first_name,last_name,gender,class_name,guardian_name,guardian_phone&#10;Amara,Osei,female,Basic1,Mrs Osei,024400001&#10;Kwame,Mensah,male,Basic2,Mr Mensah,024400002" style="font-family:monospace;font-size:12px;resize:vertical"></textarea>
             <div style="display:flex;gap:10px;margin-top:14px;justify-content:flex-end">
-              <button class="btn btn-ghost" onclick="loadTemplate()">⬇ Download .xlsx Template</button>
-              <button class="btn btn-gold" onclick="parseCSV()">Preview Data →</button>
+              <button class="btn btn-ghost" onclick="loadTemplate()">â¬‡ Download .xlsx Template</button>
+              <button class="btn btn-gold" onclick="parseCSV()">Preview Data â†’</button>
             </div>
           </div>
         </div>
@@ -66,10 +65,10 @@
             <div class="dt-wrap"><table class="dt">
               <thead><tr><th>Column</th><th>Required</th><th>Example</th><th>Notes</th></tr></thead>
               <tbody>
-                <tr><td style="font-family:monospace;color:var(--goldb);font-size:11.5px">first_name</td><td>✅ Yes</td><td style="font-family:monospace;font-size:11.5px;color:var(--t2)">Amara</td><td style="font-size:12px;color:var(--t2)">Student first name</td></tr>
-                <tr><td style="font-family:monospace;color:var(--goldb);font-size:11.5px">last_name</td><td>✅ Yes</td><td style="font-family:monospace;font-size:11.5px;color:var(--t2)">Osei</td><td style="font-size:12px;color:var(--t2)">Student last name</td></tr>
-                <tr><td style="font-family:monospace;color:var(--goldb);font-size:11.5px">gender</td><td>✅ Yes</td><td style="font-family:monospace;font-size:11.5px;color:var(--t2)">female</td><td style="font-size:12px;color:var(--t2)">male or female</td></tr>
-                <tr><td style="font-family:monospace;color:var(--goldb);font-size:11.5px">class_name</td><td>✅ Yes</td><td style="font-family:monospace;font-size:11.5px;color:var(--t2)">Basic1</td><td style="font-size:12px;color:var(--t2)">Must match existing class name</td></tr>
+                <tr><td style="font-family:monospace;color:var(--goldb);font-size:11.5px">first_name</td><td>âœ… Yes</td><td style="font-family:monospace;font-size:11.5px;color:var(--t2)">Amara</td><td style="font-size:12px;color:var(--t2)">Student first name</td></tr>
+                <tr><td style="font-family:monospace;color:var(--goldb);font-size:11.5px">last_name</td><td>âœ… Yes</td><td style="font-family:monospace;font-size:11.5px;color:var(--t2)">Osei</td><td style="font-size:12px;color:var(--t2)">Student last name</td></tr>
+                <tr><td style="font-family:monospace;color:var(--goldb);font-size:11.5px">gender</td><td>âœ… Yes</td><td style="font-family:monospace;font-size:11.5px;color:var(--t2)">female</td><td style="font-size:12px;color:var(--t2)">male or female</td></tr>
+                <tr><td style="font-family:monospace;color:var(--goldb);font-size:11.5px">class_name</td><td>âœ… Yes</td><td style="font-family:monospace;font-size:11.5px;color:var(--t2)">Basic1</td><td style="font-size:12px;color:var(--t2)">Must match existing class name</td></tr>
                 <tr><td style="font-family:monospace;color:var(--goldb);font-size:11.5px">date_of_birth</td><td>Optional</td><td style="font-family:monospace;font-size:11.5px;color:var(--t2)">2010-03-15</td><td style="font-size:12px;color:var(--t2)">YYYY-MM-DD format</td></tr>
                 <tr><td style="font-family:monospace;color:var(--goldb);font-size:11.5px">guardian_name</td><td>Optional</td><td style="font-family:monospace;font-size:11.5px;color:var(--t2)">Mrs Osei</td><td style="font-size:12px;color:var(--t2)">Parent/guardian full name</td></tr>
                 <tr><td style="font-family:monospace;color:var(--goldb);font-size:11.5px">guardian_phone</td><td>Optional</td><td style="font-family:monospace;font-size:11.5px;color:var(--t2)">0244100001</td><td style="font-size:12px;color:var(--t2)">10-digit phone number</td></tr>
@@ -92,8 +91,8 @@
           <div class="panel-head">
             <div><div class="panel-title">Data Preview</div><div class="panel-sub" id="previewSub">0 rows to import</div></div>
             <div style="display:flex;gap:8px">
-              <button class="btn btn-ghost" onclick="showStep(1)">← Back</button>
-              <button class="btn btn-gold" onclick="startImport()">Import All →</button>
+              <button class="btn btn-ghost" onclick="showStep(1)">â† Back</button>
+              <button class="btn btn-gold" onclick="startImport()">Import All â†’</button>
             </div>
           </div>
           <div class="dt-wrap" style="max-height:450px;overflow-y:auto" id="previewTable"></div>
@@ -104,14 +103,14 @@
       <div id="step3Panel" style="display:none">
         <div class="panel fu" style="padding:30px">
           <div style="text-align:center;margin-bottom:24px">
-            <div style="font-size:36px;margin-bottom:12px" id="importEmoji">⏳</div>
-            <div style="font-family:var(--ff-d);font-size:20px;font-weight:700;color:var(--t0);margin-bottom:6px" id="importTitle">Importing students…</div>
+            <div style="font-size:36px;margin-bottom:12px" id="importEmoji">â³</div>
+            <div style="font-family:var(--ff-d);font-size:20px;font-weight:700;color:var(--t0);margin-bottom:6px" id="importTitle">Importing studentsâ€¦</div>
             <div style="font-size:13px;color:var(--t2)" id="importSub">Please wait</div>
           </div>
           <div class="prog-bar-import"><div class="prog-fill-import" id="importProg" style="width:0%"></div></div>
           <div id="importLog" style="margin-top:16px;max-height:280px;overflow-y:auto;font-size:12px;font-family:monospace;background:var(--bg0);border-radius:8px;padding:12px;line-height:1.7"></div>
           <div id="importActions" style="display:none;margin-top:18px;display:flex;gap:10px;justify-content:center">
-            <a href="/frontend/dashboard/admin-dashboard/admin_students.html" class="btn btn-gold">View Students →</a>
+            <a href="/frontend/dashboard/admin-dashboard/admin_students.html" class="btn btn-gold">View Students â†’</a>
             <button class="btn btn-ghost" onclick="showStep(1)">Import More</button>
           </div>
         </div>
@@ -139,7 +138,7 @@ dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('drag-over
 function handleFile(file){
   const ext = file.name.split('.').pop().toLowerCase();
   if (ext === 'xlsx' || ext === 'xls') {
-    // Excel file — use SheetJS
+    // Excel file â€” use SheetJS
     const reader = new FileReader();
     reader.onload = e => {
       try {
@@ -148,7 +147,7 @@ function handleFile(file){
         const csv = XLSX.utils.sheet_to_csv(ws);
         document.getElementById('csvPaste').value = csv;
         parseCSV();
-        toast('Excel file loaded — ' + file.name, 's');
+        toast('Excel file loaded â€” ' + file.name, 's');
       } catch(err) {
         toast('Failed to read Excel file: ' + err.message, 'e');
       }
@@ -181,16 +180,16 @@ function parseCSV(){
   parsedRows=rows;
   const valid=rows.filter(r=>r._valid&&!r._error).length;
   const invalid=rows.length-valid;
-  document.getElementById('previewSub').textContent=`${rows.length} rows · ${valid} valid · ${invalid} with errors`;
+  document.getElementById('previewSub').textContent=`${rows.length} rows Â· ${valid} valid Â· ${invalid} with errors`;
   document.getElementById('previewTable').innerHTML=`<table class="preview-table">
     <thead><tr><th>#</th><th>Name</th><th>Gender</th><th>Class</th><th>Guardian</th><th>Status</th></tr></thead>
     <tbody>${rows.map(r=>`<tr>
       <td style="color:var(--t3)">${r._line}</td>
       <td style="color:${r._error?'var(--redb)':'var(--t0)'};font-weight:600">${r.first_name||'?'} ${r.last_name||'?'}</td>
-      <td style="text-transform:capitalize">${r.gender||'—'}</td>
-      <td>${r.class_name||'—'} ${r._class?'<span style="color:var(--greenb);font-size:10px">✓</span>':'<span style="color:var(--redb);font-size:10px">✗</span>'}</td>
-      <td style="font-size:11px;color:var(--t2)">${r.guardian_name||'—'}</td>
-      <td>${r._error?`<span style="color:var(--redb);font-size:10.5px">⚠ ${r._error}</span>`:'<span style="color:var(--greenb);font-size:10.5px">✓ Ready</span>'}</td>
+      <td style="text-transform:capitalize">${r.gender||'â€”'}</td>
+      <td>${r.class_name||'â€”'} ${r._class?'<span style="color:var(--greenb);font-size:10px">âœ“</span>':'<span style="color:var(--redb);font-size:10px">âœ—</span>'}</td>
+      <td style="font-size:11px;color:var(--t2)">${r.guardian_name||'â€”'}</td>
+      <td>${r._error?`<span style="color:var(--redb);font-size:10.5px">âš  ${r._error}</span>`:'<span style="color:var(--greenb);font-size:10.5px">âœ“ Ready</span>'}</td>
     </tr>`).join('')}
     </tbody>
   </table>`;
@@ -214,29 +213,29 @@ async function startImport(){
   const filename = document.getElementById('csvFile')?.files[0]?.name || 'import.csv';
   const log=document.getElementById('importLog');
   let ok=0,fail=0;
-  document.getElementById('importTitle').textContent='Importing '+validRows.length+' students…';
+  document.getElementById('importTitle').textContent='Importing '+validRows.length+' studentsâ€¦';
   document.getElementById('importActions').style.display='none';
   for(let i=0;i<validRows.length;i++){
     const row=validRows[i];
     const pct=Math.round((i/validRows.length)*100);
     document.getElementById('importProg').style.width=pct+'%';
-    document.getElementById('importSub').textContent=`${i+1} of ${validRows.length} — ${row.first_name} ${row.last_name}`;
+    document.getElementById('importSub').textContent=`${i+1} of ${validRows.length} â€” ${row.first_name} ${row.last_name}`;
     try{
       const data={first_name:row.first_name,last_name:row.last_name,gender:row.gender||'male',class_id:row._class.id,date_of_birth:row.date_of_birth||null,guardian_name:row.guardian_name||null,guardian_phone:row.guardian_phone||null,phone:row.phone||null,email:row.email||null,blood_group:row.blood_group||null};
       const r=await _post('/api/students',data);
-      log.innerHTML+=`<div style="color:var(--greenb)">✅ Line ${row._line}: ${row.first_name} ${row.last_name} — <span style="color:var(--goldb)">${r.student_id}</span></div>`;
+      log.innerHTML+=`<div style="color:var(--greenb)">âœ… Line ${row._line}: ${row.first_name} ${row.last_name} â€” <span style="color:var(--goldb)">${r.student_id}</span></div>`;
       ok++;
     }catch(e){
-      log.innerHTML+=`<div style="color:var(--redb)">❌ Line ${row._line}: ${row.first_name} ${row.last_name} — ${e.message}</div>`;
+      log.innerHTML+=`<div style="color:var(--redb)">âŒ Line ${row._line}: ${row.first_name} ${row.last_name} â€” ${e.message}</div>`;
       fail++;
     }
     log.scrollTop=log.scrollHeight;
     await new Promise(r=>setTimeout(r,50)); // small delay to not spam API
   }
   document.getElementById('importProg').style.width='100%';
-  document.getElementById('importEmoji').textContent=fail?'⚠️':'🎉';
+  document.getElementById('importEmoji').textContent=fail?'âš ï¸':'ðŸŽ‰';
   document.getElementById('importTitle').textContent=`Import Complete`;
-  document.getElementById('importSub').textContent=`✅ ${ok} imported successfully${fail>0?' · ❌ '+fail+' failed':''}`;
+  document.getElementById('importSub').textContent=`âœ… ${ok} imported successfully${fail>0?' Â· âŒ '+fail+' failed':''}`;
   document.getElementById('importActions').style.display='flex';
 }
 
@@ -264,3 +263,6 @@ function loadTemplate(){
 </script>
 </body>
 </html>
+
+
+

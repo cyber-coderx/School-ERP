@@ -1,8 +1,8 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
-  <title>SchoolERP — Class Detail</title>
+  <title>SchoolERP â€” Class Detail</title>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/frontend/dashboard/css/admin_dashboard.css">
   <style>
@@ -17,12 +17,12 @@
   <div class="main-wrap">
     <div class="topbar">
       <span class="tb-title">Class Detail</span>
-      <a href="/frontend/dashboard/admin-dashboard/admin_classes.html" class="btn btn-ghost" style="font-size:11px">← Back</a>
+      <a href="/frontend/dashboard/admin-dashboard/admin_classes.html" class="btn btn-ghost" style="font-size:11px">â† Back</a>
       <div style="flex:1"></div>
       <div class="user-pill" id="topbarUser"></div>
     </div>
     <div class="main-content">
-      <div id="classHero" class="hero"><div style="text-align:center;color:var(--t3)">Loading…</div></div>
+      <div id="classHero" class="hero"><div style="text-align:center;color:var(--t3)">Loadingâ€¦</div></div>
       <div class="stats-grid" id="classStats" style="grid-template-columns:repeat(4,1fr);margin-bottom:18px"></div>
       <div class="tabs">
         <div class="tab active" onclick="setTab('students',this)">Students</div>
@@ -55,28 +55,28 @@ async function load(){
     ]);
 
     document.getElementById('classHero').innerHTML=`
-      <div class="hero-icon">🏫</div>
+      <div class="hero-icon">ðŸ«</div>
       <div style="flex:1">
         <div style="font-family:var(--ff-d);font-size:26px;font-weight:700;color:var(--t0);margin-bottom:6px">${cls.name}</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
-          <span class="badge bg-b">${cls.level_name||'—'}</span>
+          <span class="badge bg-b">${cls.level_name||'â€”'}</span>
           <span class="badge ${cls.status==='active'?'bg-g':'bg-r'}">${cls.status||'active'}</span>
         </div>
-        <div style="font-size:13px;color:var(--t2)">Capacity: ${cls.capacity||30} · ${students.length} enrolled</div>
+        <div style="font-size:13px;color:var(--t2)">Capacity: ${cls.capacity||30} Â· ${students.length} enrolled</div>
       </div>
       <div style="display:flex;gap:8px">
-        <a href="/frontend/dashboard/admin-dashboard/admin_attendance.html" class="btn btn-ghost" style="font-size:11px">📅 Attendance</a>
-        <a href="/frontend/dashboard/admin-dashboard/admin_reports.html" class="btn btn-gold" style="font-size:11px">📊 Results</a>
+        <a href="/frontend/dashboard/admin-dashboard/admin_attendance.html" class="btn btn-ghost" style="font-size:11px">ðŸ“… Attendance</a>
+        <a href="/frontend/dashboard/admin-dashboard/admin_reports.html" class="btn btn-gold" style="font-size:11px">ðŸ“Š Results</a>
       </div>`;
 
     const fillPct=cls.capacity?Math.round(students.length/cls.capacity*100):0;
     const male=students.filter(s=>s.gender==='male').length;
     const female=students.filter(s=>s.gender==='female').length;
     document.getElementById('classStats').innerHTML=[
-      {lbl:'Enrolled',val:students.length,ic:'🎓',col:'var(--blue)'},
-      {lbl:'Capacity',val:cls.capacity||30,ic:'🏫',col:'var(--violet)'},
-      {lbl:'Fill Rate',val:fillPct+'%',ic:'📊',col:fillPct>90?'var(--redb)':fillPct>70?'var(--amber)':'var(--greenb)'},
-      {lbl:'Male / Female',val:`${male}/${female}`,ic:'👥',col:'var(--goldb)'},
+      {lbl:'Enrolled',val:students.length,ic:'ðŸŽ“',col:'var(--blue)'},
+      {lbl:'Capacity',val:cls.capacity||30,ic:'ðŸ«',col:'var(--violet)'},
+      {lbl:'Fill Rate',val:fillPct+'%',ic:'ðŸ“Š',col:fillPct>90?'var(--redb)':fillPct>70?'var(--amber)':'var(--greenb)'},
+      {lbl:'Male / Female',val:`${male}/${female}`,ic:'ðŸ‘¥',col:'var(--goldb)'},
     ].map((s,i)=>`<div class="stat-card" style="animation-delay:${i*60}ms"><div class="stat-lbl">${s.lbl}<div class="stat-ic" style="background:${s.col}22;color:${s.col}">${s.ic}</div></div><div class="stat-val" style="color:${s.col}">${s.val}</div></div>`).join('');
 
     setTab('students',document.querySelector('.tab.active'));
@@ -92,17 +92,17 @@ function setTab(tab,el){
     c.innerHTML=`<div class="panel fu">
       <div class="panel-head">
         <div><div class="panel-title">Students in ${cls?.name||'Class'} (${students.length})</div></div>
-        <a href="/frontend/dashboard/admin-dashboard/admin_students.html" class="btn btn-ghost" style="font-size:11px">All Students →</a>
+        <a href="/frontend/dashboard/admin-dashboard/admin_students.html" class="btn btn-ghost" style="font-size:11px">All Students â†’</a>
       </div>
       <div class="dt-wrap"><table class="dt">
         <thead><tr><th>Student</th><th>ID</th><th>Gender</th><th>Guardian</th><th>Phone</th><th></th></tr></thead>
         <tbody>${students.length?students.map(s=>`<tr>
           <td><div style="display:flex;align-items:center;gap:10px">${avEl(s.full_name||s.first_name+' '+s.last_name,'sm')}<div style="font-weight:600;color:var(--t0);font-size:13px">${s.full_name||s.first_name+' '+s.last_name}</div></div></td>
           <td style="font-family:monospace;font-size:11.5px;color:var(--t2)">${s.student_id}</td>
-          <td style="text-transform:capitalize">${s.gender||'—'}</td>
-          <td style="font-size:12px">${s.guardian_name||'—'}</td>
-          <td style="font-size:12px">${s.phone||s.guardian_phone||'—'}</td>
-          <td><a class="btn-ic" href="/frontend/dashboard/admin-dashboard/student_profile.html?id=${s.id}" title="Profile">👁</a></td>
+          <td style="text-transform:capitalize">${s.gender||'â€”'}</td>
+          <td style="font-size:12px">${s.guardian_name||'â€”'}</td>
+          <td style="font-size:12px">${s.phone||s.guardian_phone||'â€”'}</td>
+          <td><a class="btn-ic" href="/frontend/dashboard/admin-dashboard/student_profile.html?id=${s.id}" title="Profile">ðŸ‘</a></td>
         </tr>`).join(''):'<tr><td colspan="6" style="text-align:center;padding:30px;color:var(--t3)">No students enrolled</td></tr>'}</tbody>
       </table></div>
     </div>`;
@@ -121,13 +121,13 @@ function setTab(tab,el){
     </div>`;
 
   }else if(tab==='attendance'){
-    c.innerHTML='<div style="padding:20px;text-align:center;color:var(--t3)">Loading attendance…</div>';
+    c.innerHTML='<div style="padding:20px;text-align:center;color:var(--t3)">Loading attendanceâ€¦</div>';
     try{
       const att=await _get('/api/attendance/summary/'+classId);
       c.innerHTML=`<div class="panel fu">
         <div class="panel-head">
-          <div><div class="panel-title">Attendance Summary — ${cls?.name||'Class'}</div><div class="panel-sub">Based on recorded attendance sessions</div></div>
-          <a href="/frontend/dashboard/admin-dashboard/admin_attendance.html" class="btn btn-ghost" style="font-size:11px;text-decoration:none">📅 Mark Attendance →</a>
+          <div><div class="panel-title">Attendance Summary â€” ${cls?.name||'Class'}</div><div class="panel-sub">Based on recorded attendance sessions</div></div>
+          <a href="/frontend/dashboard/admin-dashboard/admin_attendance.html" class="btn btn-ghost" style="font-size:11px;text-decoration:none">ðŸ“… Mark Attendance â†’</a>
         </div>
         <div class="dt-wrap"><table class="dt">
           <thead><tr><th>Student</th><th>ID</th><th style="text-align:center">Days Present</th><th style="text-align:center">Absent</th><th style="text-align:center">Late</th><th style="text-align:right">Rate</th></tr></thead>
@@ -150,17 +150,17 @@ function setTab(tab,el){
     c.innerHTML=`<div class="panel fu">
       <div class="panel-head">
         <div><div class="panel-title">Student Promotions</div><div class="panel-sub">Promote students to the next class</div></div>
-        <button class="btn btn-gold" onclick="promoteAll()">⬆ Promote All</button>
+        <button class="btn btn-gold" onclick="promoteAll()">â¬† Promote All</button>
       </div>
       <div style="padding:8px 16px 14px">
         <div style="background:var(--amberdim);border:1px solid var(--amber);border-radius:9px;padding:12px 16px;margin-bottom:16px;font-size:12.5px;color:var(--amber)">
-          ⚠️ Promotion moves students to the next class level. This cannot be undone automatically.
+          âš ï¸ Promotion moves students to the next class level. This cannot be undone automatically.
         </div>
         ${students.map(s=>`<div class="promote-row">
           ${avEl(s.full_name||s.first_name+' '+s.last_name,'sm')}
           <div style="flex:1"><div style="font-size:13px;font-weight:600;color:var(--t0)">${s.full_name||s.first_name+' '+s.last_name}</div><div style="font-size:11px;color:var(--t2)">${s.student_id}</div></div>
-          <span class="badge bg-b">${cls?.name||'—'}</span>
-          <button class="btn btn-ghost" style="font-size:11px" onclick="promoteStudent(${s.id},'${s.full_name||s.first_name+' '+s.last_name}')">⬆ Promote</button>
+          <span class="badge bg-b">${cls?.name||'â€”'}</span>
+          <button class="btn btn-ghost" style="font-size:11px" onclick="promoteStudent(${s.id},'${s.full_name||s.first_name+' '+s.last_name}')">â¬† Promote</button>
         </div>`).join('')}
       </div>
     </div>`;
@@ -191,3 +191,6 @@ load();
 </script>
 </body>
 </html>
+
+
+

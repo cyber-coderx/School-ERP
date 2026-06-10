@@ -1,8 +1,8 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
-  <title>SchoolERP — Attendance Report</title>
+  <title>SchoolERP â€” Attendance Report</title>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/frontend/dashboard/css/admin_dashboard.css">
   <style>
@@ -18,18 +18,17 @@
 </head>
 <body>
 <div class="app-shell">
-  <aside class="sidebar" id="sidebar"></aside>
   <div class="main-wrap">
     <div class="topbar">
       <span class="tb-title">Attendance Report</span>
       <span class="tb-date" id="todayDate"></span>
-      <button class="tb-btn" onclick="window.print()" title="Print">🖨</button>
+      <button class="tb-btn" onclick="window.print()" title="Print">ðŸ–¨</button>
       <div class="user-pill" id="topbarUser"></div>
     </div>
     <div class="main-content">
       <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:13px;margin-bottom:20px">
         <div><div class="pg-title">Attendance Reports</div><div class="pg-desc">Analyse attendance trends across classes and students</div></div>
-        <button class="btn btn-ghost" onclick="exportCSV()">⬇ Export CSV</button>
+        <button class="btn btn-ghost" onclick="exportCSV()">â¬‡ Export CSV</button>
       </div>
 
       <!-- Controls -->
@@ -101,7 +100,7 @@ async function loadReport(){
   const classId=document.getElementById('classSelect').value;
   const from=document.getElementById('fromDate').value;
   const to=document.getElementById('toDate').value;
-  toast('Generating report…','i');
+  toast('Generating reportâ€¦','i');
 
   // Always use date-filtered path when dates are available (enables heatmap)
   const targetStudents=classId?allStudents.filter(s=>String(s.class_id)===classId):allStudents;
@@ -112,23 +111,23 @@ async function loadReport(){
       try{
         const att=await _get('/api/attendance/student/'+s.id);
         const filtered=(att||[]).filter(a=>a.date>=from&&a.date<=to);
-        results.push({...s,attendance:filtered,present:filtered.filter(a=>a.status==='present').length,late:filtered.filter(a=>a.status==='late').length,absent:filtered.filter(a=>a.status==='absent').length,total:filtered.length,class_name:s.class_name||allClasses.find(c=>c.id===s.class_id)?.name||'—'});
+        results.push({...s,attendance:filtered,present:filtered.filter(a=>a.status==='present').length,late:filtered.filter(a=>a.status==='late').length,absent:filtered.filter(a=>a.status==='absent').length,total:filtered.length,class_name:s.class_name||allClasses.find(c=>c.id===s.class_id)?.name||'â€”'});
       }catch(e){results.push({...s,attendance:[],present:0,late:0,absent:0,total:0});}
     }
   } else if(classId) {
     // Fast summary path (no date range, no heatmap)
     try{
       const summary=await _get('/api/attendance/summary/'+classId);
-      results=summary.map(s=>({...s,attendance:[],total:(s.total_days||0),present:s.present||0,late:s.late||0,absent:s.absent||0,rate:s.attendance_rate||0,class_name:allClasses.find(c=>c.id===Number(classId))?.name||'—'}));
+      results=summary.map(s=>({...s,attendance:[],total:(s.total_days||0),present:s.present||0,late:s.late||0,absent:s.absent||0,rate:s.attendance_rate||0,class_name:allClasses.find(c=>c.id===Number(classId))?.name||'â€”'}));
     }catch(e){results=[];}
   } else {
-    // All students — date range required for performance
+    // All students â€” date range required for performance
     if(!from||!to){toast('Select a class or set a date range','e');return;}
     for(const s of targetStudents.slice(0,50)){
       try{
         const att=await _get('/api/attendance/student/'+s.id);
         const filtered=(att||[]).filter(a=>a.date>=from&&a.date<=to);
-        results.push({...s,attendance:filtered,present:filtered.filter(a=>a.status==='present').length,late:filtered.filter(a=>a.status==='late').length,absent:filtered.filter(a=>a.status==='absent').length,total:filtered.length,class_name:s.class_name||'—'});
+        results.push({...s,attendance:filtered,present:filtered.filter(a=>a.status==='present').length,late:filtered.filter(a=>a.status==='late').length,absent:filtered.filter(a=>a.status==='absent').length,total:filtered.length,class_name:s.class_name||'â€”'});
       }catch(e){results.push({...s,attendance:[],present:0,late:0,absent:0,total:0});}
     }
   }
@@ -141,11 +140,11 @@ async function loadReport(){
   const needAttention=results.filter(r=>r.total>0&&(r.present+r.late)/r.total<0.8).length;
 
   document.getElementById('attStats').innerHTML=[
-    {lbl:'Students Tracked',val:results.length,col:'var(--blue)',ic:'🎓'},
-    {lbl:'Avg Attendance Rate',val:avgPresent+'%',col:avgPresent>=90?'var(--greenb)':avgPresent>=75?'var(--amber)':'var(--redb)',ic:'📅'},
-    {lbl:'Perfect Attendance',val:perfect,col:'var(--greenb)',ic:'⭐'},
-    {lbl:'Need Attention',val:needAttention,col:'var(--redb)',ic:'⚠️'},
-    {lbl:'Date Range',val:`${from.slice(5)} – ${to.slice(5)}`,col:'var(--goldb)',ic:'📆'},
+    {lbl:'Students Tracked',val:results.length,col:'var(--blue)',ic:'ðŸŽ“'},
+    {lbl:'Avg Attendance Rate',val:avgPresent+'%',col:avgPresent>=90?'var(--greenb)':avgPresent>=75?'var(--amber)':'var(--redb)',ic:'ðŸ“…'},
+    {lbl:'Perfect Attendance',val:perfect,col:'var(--greenb)',ic:'â­'},
+    {lbl:'Need Attention',val:needAttention,col:'var(--redb)',ic:'âš ï¸'},
+    {lbl:'Date Range',val:`${from.slice(5)} â€“ ${to.slice(5)}`,col:'var(--goldb)',ic:'ðŸ“†'},
   ].map((s,i)=>`<div class="stat-card" style="animation-delay:${i*50}ms"><div class="stat-lbl">${s.lbl}<div class="stat-ic" style="background:${s.col}22;color:${s.col}">${s.ic}</div></div><div class="stat-val" style="font-size:${String(s.val).length>8?'15px':'22px'};color:${s.col}">${s.val}</div></div>`).join('');
 
   // Class ranking
@@ -156,7 +155,7 @@ async function loadReport(){
   document.getElementById('classRanking').innerHTML=classRanks.length?classRanks.map((c,i)=>`
     <div class="rank-bar">
       <div style="width:20px;font-family:var(--ff-d);font-size:15px;font-weight:700;color:${i<3?'var(--goldb)':'var(--t3)'}">
-        ${i===0?'🥇':i===1?'🥈':i===2?'🥉':i+1}
+        ${i===0?'ðŸ¥‡':i===1?'ðŸ¥ˆ':i===2?'ðŸ¥‰':i+1}
       </div>
       <div style="width:70px;font-size:12.5px;font-weight:600;color:var(--t0);overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${c.name}">${c.name}</div>
       <div style="flex:1;height:7px;background:var(--bg4);border-radius:99px;overflow:hidden">
@@ -172,18 +171,18 @@ async function loadReport(){
     <thead><tr><th>Student</th><th>Class</th><th>Present</th><th>Absent</th><th>Rate</th></tr></thead>
     <tbody>${low.map(s=>{const rate=Math.round((s.present+s.late)/s.total*100);return`<tr>
       <td><div style="display:flex;align-items:center;gap:8px">${avEl(s.first_name+' '+s.last_name,'sm')}<div style="font-weight:600;color:var(--t0);font-size:13px">${s.first_name} ${s.last_name}</div></div></td>
-      <td style="font-size:12px">${s.class_name||'—'}</td>
+      <td style="font-size:12px">${s.class_name||'â€”'}</td>
       <td style="color:var(--greenb);font-weight:600">${s.present+s.late}</td>
       <td style="color:var(--redb);font-weight:600">${s.absent}</td>
       <td>${progBar(rate)}</td>
     </tr>`;}).join('')}</tbody>
-  </table>`:'<div style="padding:30px;text-align:center;color:var(--greenb)">✅ All students meet the 80% threshold!</div>';
+  </table>`:'<div style="padding:30px;text-align:center;color:var(--greenb)">âœ… All students meet the 80% threshold!</div>';
 
   // Heatmap
   const hasAttData=results.some(r=>r.attendance&&r.attendance.length>0);
   if(hasAttData){
     const dates=[...new Set(results.flatMap(r=>r.attendance.map(a=>a.date)))].sort().slice(-14);
-    document.getElementById('heatmapSub').textContent=`${results.length} students · Last ${dates.length} recorded days`;
+    document.getElementById('heatmapSub').textContent=`${results.length} students Â· Last ${dates.length} recorded days`;
     document.getElementById('heatmap').innerHTML=`
       <div style="overflow-x:auto">
         <table style="border-collapse:collapse;min-width:400px">
@@ -192,7 +191,7 @@ async function loadReport(){
           </tr></thead>
           <tbody>${results.slice(0,15).map(s=>`<tr>
             <td style="font-size:11px;color:var(--t1);padding:2px 8px 2px 0;white-space:nowrap;max-width:90px;overflow:hidden;text-overflow:ellipsis">${s.first_name} ${s.last_name}</td>
-            ${dates.map(d=>{const a=s.attendance.find(r=>r.date===d);const st=a?a.status:'none';return`<td style="padding:1px"><div class="att-box ${st}" title="${s.first_name} · ${d} · ${st}"></div></td>`;}).join('')}
+            ${dates.map(d=>{const a=s.attendance.find(r=>r.date===d);const st=a?a.status:'none';return`<td style="padding:1px"><div class="att-box ${st}" title="${s.first_name} Â· ${d} Â· ${st}"></div></td>`;}).join('')}
           </tr>`).join('')}
           </tbody>
         </table>
@@ -203,7 +202,7 @@ async function loadReport(){
 
 function exportCSV(){
   if(!reportData.length){toast('Generate report first','e');return;}
-  const rows=[['Student','Student ID','Class','Present','Late','Absent','Total','Rate'],...reportData.map(s=>[s.first_name+' '+s.last_name,s.student_id,s.class_name,s.present,s.late,s.absent,s.total,s.total?Math.round((s.present+s.late)/s.total*100)+'%':'—'])];
+  const rows=[['Student','Student ID','Class','Present','Late','Absent','Total','Rate'],...reportData.map(s=>[s.first_name+' '+s.last_name,s.student_id,s.class_name,s.present,s.late,s.absent,s.total,s.total?Math.round((s.present+s.late)/s.total*100)+'%':'â€”'])];
   const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(rows.map(r=>r.join(',')).join('\n'));a.download='attendance_report_'+today()+'.csv';a.click();toast('Exported','s');
 }
 
@@ -211,3 +210,6 @@ init();
 </script>
 </body>
 </html>
+
+
+

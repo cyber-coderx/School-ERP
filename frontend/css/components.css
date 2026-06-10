@@ -4,6 +4,9 @@
  * Import this in any page that uses these components.
  */
 
+* { user-select: none; }
+input, textarea, select { user-select: text; }
+
 /* ─── Draft Banner (Section 6) ──────────────────────────────────────────────── */
 .draft-banner {
   background: #FFFBEA;
